@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="bgRoom" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dfe9f3"/>
+      <stop offset="55%" stop-color="#f3ede4"/>
+      <stop offset="100%" stop-color="#e8dccb"/>
+    </linearGradient>
+    <linearGradient id="sunbeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8e7" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fff8e7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d5c5b2"/>
+      <stop offset="100%" stop-color="#b9a58f"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7d3ba"/>
+      <stop offset="100%" stop-color="#ebb99b"/>
+    </linearGradient>
+    <linearGradient id="plantGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6fa87a"/>
+      <stop offset="100%" stop-color="#3e6e4a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sunlit Taipei Apartment Background -->
+  <rect width="600" height="800" fill="url(#bgRoom)"/>
+  <!-- Window frame -->
+  <rect x="34" y="42" width="230" height="360" rx="12" fill="#f9fcff" opacity="0.85"/>
+  <rect x="48" y="56" width="96" height="162" rx="6" fill="#cfe2f3" opacity="0.7"/>
+  <rect x="154" y="56" width="96" height="162" rx="6" fill="#d9eaf7" opacity="0.7"/>
+  <rect x="48" y="228" width="96" height="160" rx="6" fill="#e6f2fa" opacity="0.7"/>
+  <rect x="154" y="228" width="96" height="160" rx="6" fill="#edf6fc" opacity="0.7"/>
+  <polygon points="34,42 540,360 540,740 34,402" fill="url(#sunbeam)"/>
+
+  <!-- Warm wood bookshelf & indoor plant -->
+  <rect x="415" y="130" width="150" height="240" rx="8" fill="#c79e76" opacity="0.45"/>
+  <rect x="425" y="210" width="130" height="10" rx="4" fill="#a87f58" opacity="0.55"/>
+  <rect x="425" y="295" width="130" height="10" rx="4" fill="#a87f58" opacity="0.55"/>
+  <ellipse cx="472" cy="178" rx="34" ry="42" fill="url(#plantGrad)" opacity="0.75"/>
+  <ellipse cx="508" cy="186" rx="28" ry="34" fill="url(#plantGrad)" opacity="0.65"/>
+  <rect x="468" y="185" width="44" height="25" rx="6" fill="#d9825b" opacity="0.8"/>
+
+  <!-- Sofa & Cushion -->
+  <rect x="50" y="520" width="500" height="280" rx="36" fill="#e5dfd5"/>
+  <rect x="75" y="545" width="130" height="135" rx="24" fill="#d6cec2"/>
+
+  <!-- Character: Friendly Taiwanese male grad student -->
+  <!-- Shoulders & beige overshirt -->
+  <path d="M120 800 C130 610, 175 520, 300 520 C425 520, 470 610, 480 800 Z" fill="url(#shirtGrad)"/>
+  <!-- White tee inside -->
+  <path d="M236 524 L300 660 L364 524 C340 515, 260 515, 236 524 Z" fill="#ffffff"/>
+  <!-- Overshirt lapels -->
+  <path d="M225 524 L276 660 L236 695 L195 565 Z" fill="#cbb8a3"/>
+  <path d="M375 524 L324 660 L364 695 L405 565 Z" fill="#cbb8a3"/>
+
+  <!-- Neck -->
+  <rect x="266" y="438" width="68" height="92" rx="30" fill="#e4ae8f"/>
+
+  <!-- Head -->
+  <ellipse cx="300" cy="340" rx="92" ry="114" fill="url(#skinGrad)"/>
+  <!-- Ears -->
+  <ellipse cx="206" cy="346" rx="14" ry="24" fill="#e8b698"/>
+  <ellipse cx="394" cy="346" rx="14" ry="24" fill="#e8b698"/>
+
+  <!-- Hair -->
+  <path d="M204 330 C196 225, 250 185, 306 188 C365 185, 408 232, 396 330 C392 276, 362 252, 318 248 C278 244, 238 260, 204 330 Z" fill="#23252f"/>
+  <path d="M230 238 C268 212, 338 214, 376 248 C345 262, 290 258, 250 264 Z" fill="#2d303d"/>
+
+  <!-- Brows & Friendly Eyes -->
+  <path d="M244 310 Q264 301 282 308" stroke="#2c2e38" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M318 308 Q336 301 356 310" stroke="#2c2e38" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <circle cx="264" cy="334" r="8.5" fill="#23252f"/>
+  <circle cx="336" cy="334" r="8.5" fill="#23252f"/>
+  <circle cx="267" cy="331" r="2.6" fill="#ffffff"/>
+  <circle cx="339" cy="331" r="2.6" fill="#ffffff"/>
+
+  <!-- Subtle Glasses -->
+  <rect x="234" y="314" width="56" height="40" rx="12" fill="none" stroke="#3c404d" stroke-width="3.5"/>
+  <rect x="310" y="314" width="56" height="40" rx="12" fill="none" stroke="#3c404d" stroke-width="3.5"/>
+  <line x1="290" y1="332" x2="310" y2="332" stroke="#3c404d" stroke-width="3.5"/>
+
+  <!-- Nose & Warm Smile -->
+  <path d="M300 342 L294 368 L305 371" stroke="#d59a7a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M272 396 Q300 416 328 396" stroke="#c06c5c" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="246" cy="368" rx="15" ry="8" fill="#f19c8e" opacity="0.32"/>
+  <ellipse cx="354" cy="368" rx="15" ry="8" fill="#f19c8e" opacity="0.32"/>
+
+  <!-- Laptop corner detail -->
+  <rect x="200" y="695" width="200" height="105" rx="10" fill="#cdd4df"/>
+  <circle cx="300" cy="748" r="9" fill="#9aa5b5"/>
+</svg>
