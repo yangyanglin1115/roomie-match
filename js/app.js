@@ -994,18 +994,44 @@
     el.chatMessages.innerHTML = html;
     el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
 
+    const askedTexts = new Set(
+      msgs.filter((m) => m.sender === 'me' && m.type !== 'invite').map((m) => (m.text || '').trim())
+    );
     el.chatIcebreakers.innerHTML = p.icebreakers
-      .map((txt) => `<button type="button" class="icebreaker-chip" data-icebreaker="${escapeHtml(txt)}">${escapeHtml(txt)}</button>`)
+      .map((txt) => {
+        const usedClass = askedTexts.has(txt.trim()) ? ' used' : '';
+        return `<button type="button" class="icebreaker-chip${usedClass}" data-icebreaker="${escapeHtml(txt)}">${escapeHtml(txt)}</button>`;
+      })
       .join('');
   }
 
   function pickPersonaReply(profile, userText) {
-    const t = (userText || '').toLowerCase();
+    const raw = (userText || '').trim();
+    const icebreakers = Array.isArray(profile.icebreakers) ? profile.icebreakers : [];
+    const icebreakerReplies = Array.isArray(profile.icebreakerReplies) ? profile.icebreakerReplies : [];
+    const exactIdx = icebreakers.findIndex((q) => q.trim() === raw);
+    if (exactIdx !== -1 && icebreakerReplies[exactIdx]) {
+      return icebreakerReplies[exactIdx];
+    }
+
+    const t = raw.toLowerCase();
     const bank = profile.replyBank || {};
-    if (/房|看|照|巷|電梯|幾樓|空間|房間|坪/.test(t) && bank.room) return bank.room;
-    if (/錢|租|預算|電費|台電|水電|管理費/.test(t) && bank.budget) return bank.budget;
+    if (/房|看|照|巷|電梯|幾樓|空間|房間|坪|採光|陽台/.test(t) && bank.room) return bank.room;
+    if (/錢|租|預算|電費|台電|水電|管理費|補助/.test(t) && bank.budget) return bank.budget;
     if (/睡|作息|晚|早|幾點|吵|安靜/.test(t) && bank.sleep) return bank.sleep;
     if (/貓|狗|寵物|毛/.test(t) && bank.pet) return bank.pet;
+    if (/煮|廚|開伙|吃|料理/.test(t) && bank.cook) return bank.cook;
+    if (/咖啡|喝/.test(t) && bank.coffee) return bank.coffee;
+    if (/電影|片|吉他/.test(t) && bank.movie) return bank.movie;
+
+    const msgs = state.messages[profile.id] || [];
+    const lastPeerMsg = [...msgs].reverse().find((m) => m.sender === 'peer');
+    const lastPeerText = lastPeerMsg ? lastPeerMsg.text : '';
+    const pool = [bank.default, ...(Array.isArray(bank.defaults) ? bank.defaults : [])].filter(Boolean);
+    const freshChoices = pool.filter((reply) => reply !== lastPeerText);
+    if (freshChoices.length > 0) {
+      return freshChoices[msgs.length % freshChoices.length];
+    }
     return bank.default || '嗨！我目前也在找作息與整潔度合拍的室友，我們可以約時間詳細聊聊看房計畫～';
   }
 
@@ -1034,7 +1060,7 @@
 
     setTimeout(() => {
       const replyText = type === 'invite'
-        ? `好呀！我很樂意約看房或先見面聊聊彼此的生活習慣～這週五傍晚或週末下午你方便嗎？`
+        ? (p.inviteReply || `好呀！我很樂意約看房或先見面聊聊彼此的生活習慣～這週五傍晚或週末下午你方便嗎？`)
         : pickPersonaReply(p, text);
       state.messages[profileId].push({
         sender: 'peer',

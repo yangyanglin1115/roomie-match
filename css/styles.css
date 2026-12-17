@@ -640,6 +640,11 @@ button {
   color: var(--accent-coral);
 }
 
+.icebreaker-chip.used {
+  opacity: 0.62;
+  background: #f3f4f6;
+}
+
 .chat-composer {
   display: flex;
   align-items: center;
