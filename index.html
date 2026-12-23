@@ -4,17 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>宿配 Roomie｜大學生租屋室友配對平台</title>
+  <meta name="description" content="專為台灣大學生設計的租屋室友配對平台：透過 6 題生活習慣測驗找出合拍度，左滑右滑配對真實室友並即時聊天約看房。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="宿配 Roomie｜大學生租屋室友配對平台" />
+  <meta property="og:description" content="先對齊作息與整潔度，再左滑右滑配對合拍的真實大學生室友，即時聊天約看房！" />
+  <meta property="og:url" content="https://yangyanglin1115.github.io/roomie-match/" />
+  <meta name="theme-color" content="#ff5864" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=6" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 <body>
   <div id="app" class="app-shell">
 
     <!-- Mobile Sticky Top Header -->
     <header class="mobile-header">
-      <button id="mobileHomeBtn" class="brand-lockup brand-lockup-btn" type="button" title="回到功能選擇首頁">
+      <button id="mobileHomeBtn" class="brand-lockup brand-lockup-btn" type="button" title="回到功能選單">
         <span class="brand-badge" aria-hidden="true">宿</span>
         <div class="brand-text">
           <span class="brand-name">宿配 Roomie</span>
@@ -35,7 +41,7 @@
     <!-- Desktop Left Sidebar / Mobile Matches & Chat View -->
     <aside id="sidebarPanel" class="sidebar-panel" aria-label="配對與聊天側邊欄">
       <div class="sidebar-top">
-        <button id="desktopHomeBtn" class="brand-lockup brand-lockup-btn desktop-only" type="button" title="回到功能選擇首頁">
+        <button id="desktopHomeBtn" class="brand-lockup brand-lockup-btn desktop-only" type="button" title="回到功能選單">
           <span class="brand-badge" aria-hidden="true">宿</span>
           <div class="brand-text">
             <span class="brand-name">宿配 Roomie</span>
@@ -43,12 +49,12 @@
           </div>
         </button>
         <div class="sidebar-user-actions">
-          <button id="openProfileBtn" class="user-chip-btn" type="button" title="我的檔案與測驗設定">
+          <button id="openProfileBtn" class="user-chip-btn" type="button" title="我的檔案與曝光設定">
             <span id="sidebarAvatarWrap" class="mini-avatar">R</span>
             <span id="sidebarUserName" class="user-chip-name">我的檔案</span>
           </button>
           <button id="retakeQuizSidebarBtn" class="ghost-mini-btn" type="button" title="重新填寫生活測驗">
-            重做測驗
+            測驗
           </button>
         </div>
       </div>
@@ -69,7 +75,7 @@
         <div id="matchesEmptyState" class="sidebar-empty">
           <div class="empty-emoji">🏡</div>
           <h4>還沒配對到室友</h4>
-          <p>右滑感興趣的同學，當對方也喜歡你，就能立刻開啟聊租屋！</p>
+          <p>右滑感興趣的真實同學，雙方都喜歡就能立刻開啟即時聊天！</p>
           <button id="goSwipeFromEmptyBtn" class="pill-btn-outline mobile-only" type="button">回到滑卡配對</button>
         </div>
       </div>
@@ -80,7 +86,7 @@
         <div id="chatsEmptyState" class="sidebar-empty">
           <div class="empty-emoji">💬</div>
           <h4>聊天室等待開啟</h4>
-          <p>配對成功後，可以傳送破冰問題或「約看房卡片」開始討論細節。</p>
+          <p>配對成功後，訊息會即時同步，也能傳送「約看房卡片」開始討論細節。</p>
         </div>
       </div>
 
@@ -103,7 +109,8 @@
               <span id="chatPeerSub" class="chat-peer-sub"></span>
             </div>
           </div>
-          <button id="chatViewProfileBtn" class="ghost-mini-btn" type="button">看檔案</button>
+          <button id="chatViewProfileBtn" class="ghost-mini-btn" type="button">檔案</button>
+          <button id="chatSafetyBtn" class="icon-circle-btn sm" type="button" title="檢舉或封鎖" aria-label="檢舉或封鎖">⋯</button>
         </div>
 
         <div id="chatMessages" class="chat-messages"></div>
@@ -114,7 +121,7 @@
           <button id="sendInviteCardBtn" class="invite-chip-btn" type="button" title="傳送約看房／聊聊邀請卡片">
             📅 約看房
           </button>
-          <input id="chatInput" type="text" placeholder="聊聊作息、房租或約看房..." maxlength="240" />
+          <input id="chatInput" type="text" placeholder="即時傳訊聊聊作息、房租或約看房..." maxlength="500" />
           <button class="send-btn" type="submit" aria-label="傳送訊息">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
@@ -129,8 +136,9 @@
         <div id="activeFilterPills" class="filter-pills-row"></div>
         <div class="stage-topbar-right">
           <span id="deckRemainingCount" class="remaining-badge">剩餘 0 位</span>
-          <button id="openLauncherTopBtn" class="pill-btn-outline sm desktop-only" type="button" title="切換體驗模式">
-            切換功能
+          <button id="refreshDeckTopBtn" class="ghost-mini-btn" type="button" title="重新整理最新註冊名單">↻ 更新</button>
+          <button id="openLauncherTopBtn" class="pill-btn-outline sm desktop-only" type="button" title="回到功能選單">
+            功能選單
           </button>
           <button id="openFilterBtn" class="pill-btn-outline sm" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
@@ -143,14 +151,15 @@
       <div class="deck-viewport">
         <div id="cardStack" class="card-stack" aria-live="polite"></div>
 
-        <!-- Empty Deck State -->
+        <!-- Empty Deck State (Cold-start friendly) -->
         <div id="emptyDeckCard" class="empty-deck-card hidden">
           <div class="empty-deck-icon">🧭</div>
-          <h3>目前條件下的室友都滑完囉！</h3>
-          <p>可以試著放寬學區或預算篩選，或重新載入推薦清單再看看有沒有錯過的好室友。</p>
+          <h3 id="emptyDeckTitle">目前還沒看到符合條件的室友</h3>
+          <p id="emptyDeckDesc">這裡只顯示真實註冊的大學生！把連結分享到交流版或社團，邀請正在找室友的同學加入就能馬上互滑配對。</p>
           <div class="paired-cta-row">
-            <button id="reloadDeckBtn" class="pill-btn-primary" type="button">重新載入推薦</button>
-            <button id="resetFiltersDeckBtn" class="pill-btn-outline" type="button">放寬篩選條件</button>
+            <button id="copyShareLinkBtn" class="pill-btn-primary" type="button">📋 複製網站連結邀請同學</button>
+            <button id="reloadDeckBtn" class="pill-btn-outline" type="button">↻ 重新整理最新名單</button>
+            <button id="resetFiltersDeckBtn" class="ghost-text-btn" type="button">放寬篩選條件</button>
           </div>
         </div>
       </div>
@@ -175,11 +184,11 @@
       </div>
 
       <p class="keyboard-hints desktop-only">
-        快捷鍵：<kbd>←</kbd> 略過 · <kbd>→</kbd> 喜歡 · <kbd>↑</kbd> 超合拍 · <kbd>Z</kbd> 反悔 · 點擊卡片左右切換生活／房源資訊
+        快捷鍵：<kbd>←</kbd> 略過 · <kbd>→</kbd> 喜歡 · <kbd>↑</kbd> 超合拍 · <kbd>Z</kbd> 反悔 · 提醒：看房請結伴，勿先匯款
       </p>
     </main>
 
-    <!-- Mobile My Profile View (only shown when bottom nav switches to 'profile' on mobile) -->
+    <!-- Mobile My Profile View -->
     <section id="mobileProfileView" class="mobile-profile-view"></section>
 
     <!-- Mobile Fixed Bottom Navigation -->
@@ -203,6 +212,125 @@
   </div>
 
   <!-- ============================================================
+       MODAL AUTH: Real Multi-User Sign In / Sign Up
+       ============================================================ -->
+  <div id="authModal" class="modal-backdrop launcher-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card auth-card">
+      <div class="launcher-head">
+        <div class="brand-lockup">
+          <span class="brand-badge" aria-hidden="true">宿</span>
+          <div class="brand-text">
+            <span class="brand-name">宿配 Roomie</span>
+            <span class="brand-sub">大學生租屋室友配對平台</span>
+          </div>
+        </div>
+        <span class="launcher-demo-pill">真實配對版</span>
+      </div>
+
+      <div class="auth-hero">
+        <h1 id="authTitle" class="launcher-title">找個作息合拍的好室友</h1>
+        <p class="launcher-sub">先做 6 題生活測驗，再左滑右滑配對真實註冊的學生室友、即時聊天約看房。</p>
+      </div>
+
+      <div class="auth-edu-hint">
+        <span>✓</span>
+        <span>開放一般 Email 註冊；使用 <strong>.edu.tw</strong> 學校信箱將自動獲得「學生認證」徽章！</span>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="authTabLogin" class="seg-tab active" type="button" data-auth-mode="login">登入帳號</button>
+        <button id="authTabSignup" class="seg-tab" type="button" data-auth-mode="signup">免費註冊</button>
+      </div>
+
+      <div id="authAlert" class="auth-alert hidden"></div>
+
+      <form id="authForm" class="auth-form" autocomplete="on">
+        <div id="authSignupFields" class="auth-signup-fields hidden">
+          <div class="profile-form-field">
+            <label for="authNameInput">顯示暱稱</label>
+            <input id="authNameInput" type="text" placeholder="例如：林睿洋 Ray" maxlength="30" />
+          </div>
+          <div class="profile-form-field">
+            <label for="authSchoolInput">就讀學校</label>
+            <input id="authSchoolInput" type="text" placeholder="例如：臺灣大學" maxlength="40" value="臺灣大學" />
+          </div>
+        </div>
+
+        <div class="profile-form-field">
+          <label for="authEmailInput">電子信箱</label>
+          <input id="authEmailInput" type="email" placeholder="example@ntu.edu.tw 或一般信箱" required autocomplete="email" />
+        </div>
+
+        <div class="profile-form-field">
+          <label for="authPasswordInput">密碼（至少 6 碼）</label>
+          <input id="authPasswordInput" type="password" placeholder="請輸入密碼" minlength="6" required autocomplete="current-password" />
+        </div>
+
+        <button id="authSubmitBtn" class="pill-btn-primary auth-submit-btn" type="submit">登入開始找室友</button>
+      </form>
+
+      <p class="auth-safety-note">🔒 隱私保護：僅配對成功雙方可互傳訊息。看房請結伴同行，簽約前勿先匯款。</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 0: Signed-in Function Selector
+       ============================================================ -->
+  <div id="demoLauncher" class="modal-backdrop launcher-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="launcherTitle">
+    <div class="modal-card launcher-card">
+      <div class="launcher-head">
+        <div class="brand-lockup">
+          <span class="brand-badge" aria-hidden="true">宿</span>
+          <div class="brand-text">
+            <span class="brand-name">宿配 Roomie</span>
+            <span class="brand-sub">大學生租屋室友配對平台</span>
+          </div>
+        </div>
+        <span class="launcher-demo-pill">已連線雲端</span>
+      </div>
+
+      <div class="launcher-hero">
+        <h1 id="launcherTitle" class="launcher-title">你想先進行哪個步驟？</h1>
+        <p class="launcher-sub">資料已即時同步至雲端，可隨時更新生活測驗條件或上傳你的個人照。</p>
+      </div>
+
+      <div class="launcher-user-strip">
+        <div id="launcherAvatarWrap" class="launcher-avatar-wrap">R</div>
+        <div class="launcher-user-info">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong id="launcherUserName">載入中...</strong>
+            <span id="launcherVerifiedPill" class="verified-mini-pill hidden">✓ 學生認證</span>
+          </div>
+          <span id="launcherUserMeta"></span>
+        </div>
+      </div>
+
+      <div class="launcher-grid">
+        <button id="launchQuizBtn" type="button" class="launcher-option-card quiz">
+          <span class="launcher-opt-tag">Step 1 · 推薦先做</span>
+          <div class="launcher-opt-icon">📝</div>
+          <h3>生活習慣合拍測驗</h3>
+          <p>填寫 6 個租屋關鍵問題（作息、整潔、訪客、冷氣、預算與學區），系統會自動依合拍度排序室友。</p>
+          <span class="pill-btn-outline launcher-cta">開始／更新測驗 →</span>
+        </button>
+
+        <button id="launchSwipeBtn" type="button" class="launcher-option-card swipe primary">
+          <span class="launcher-opt-tag accent">Step 2 · 核心配對</span>
+          <div class="launcher-opt-icon">🔥</div>
+          <h3>左滑右滑找室友</h3>
+          <p>瀏覽真實註冊的大學生室友卡片，雙方都喜歡就能立刻開聊、傳送約看房邀請！</p>
+          <span class="pill-btn-primary launcher-cta">直接開始滑卡 →</span>
+        </button>
+      </div>
+
+      <div class="launcher-footer">
+        <button id="launchProfileBtn" type="button" class="ghost-text-btn">👤 編輯檔案／上傳照片</button>
+        <button id="launchLogoutBtn" type="button" class="ghost-text-btn">登出帳號</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        MODAL 1: 6-Question Lifestyle Compatibility Quiz
        ============================================================ -->
   <div id="quizModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
@@ -222,7 +350,7 @@
       <div id="quizBody" class="quiz-body"></div>
 
       <div class="quiz-footer">
-        <button id="quizSkipBtn" class="ghost-text-btn" type="button">先跳過，直接逛逛</button>
+        <button id="quizSkipBtn" class="ghost-text-btn" type="button">稍後再填</button>
         <div class="quiz-nav-btns">
           <button id="quizPrevBtn" class="pill-btn-outline sm hidden" type="button">上一步</button>
           <button id="quizNextBtn" class="pill-btn-primary" type="button">下一步</button>
@@ -272,7 +400,7 @@
       <div id="matchHighlights" class="match-highlights-row"></div>
 
       <form id="matchQuickForm" class="match-quick-form" autocomplete="off">
-        <input id="matchQuickInput" type="text" placeholder="打個招呼或問房租細節..." maxlength="200" />
+        <input id="matchQuickInput" type="text" placeholder="打個招呼或問房租細節..." maxlength="300" />
         <button class="pill-btn-primary" type="submit">傳送訊息開聊</button>
       </form>
 
@@ -348,12 +476,12 @@
   </div>
 
   <!-- ============================================================
-       MODAL 5: My Profile & Demo Settings Modal
+       MODAL 5: My Profile Editor Modal
        ============================================================ -->
   <div id="myProfileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="myProfileTitle">
     <div class="modal-card profile-modal-card">
       <div class="modal-header-row">
-        <h3 id="myProfileTitle">我的室友檔案與偏好</h3>
+        <h3 id="myProfileTitle">我的室友檔案與曝光設定</h3>
         <button id="closeMyProfileBtn" class="icon-circle-btn sm" type="button" aria-label="關閉">✕</button>
       </div>
       <div id="myProfileModalBody" class="profile-modal-body"></div>
@@ -361,57 +489,26 @@
   </div>
 
   <!-- ============================================================
-       MODAL 0: Prototype Demo Function Selector
+       MODAL 6: Safety (Block & Report)
        ============================================================ -->
-  <div id="demoLauncher" class="modal-backdrop launcher-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="launcherTitle">
-    <div class="modal-card launcher-card">
-      <div class="launcher-head">
-        <div class="brand-lockup">
-          <span class="brand-badge" aria-hidden="true">宿</span>
-          <div class="brand-text">
-            <span class="brand-name">宿配 Roomie</span>
-            <span class="brand-sub">大學生租屋室友配對平台</span>
-          </div>
+  <div id="safetyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="safetyTitle">
+    <div class="modal-card filter-modal-card">
+      <div class="modal-header-row">
+        <h3 id="safetyTitle">檢舉或封鎖使用者</h3>
+        <button id="closeSafetyBtn" class="icon-circle-btn sm" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="filter-body">
+        <p style="margin:0;font-size:13.5px;color:var(--text-secondary);line-height:1.55;">
+          遇到不當言詞、可疑廣告或感覺不舒服時，可以回報原因或直接封鎖對方（封鎖後雙方將不會再看見彼此的卡片與對話）。
+        </p>
+        <div class="profile-form-field">
+          <label for="safetyReasonInput">檢舉原因（選填，封鎖可直接點擊下方紅色按鈕）</label>
+          <textarea id="safetyReasonInput" rows="3" maxlength="300" placeholder="例如：疑似商業仲介廣告、騷擾言詞、虛假資訊..."></textarea>
         </div>
-        <span class="launcher-demo-pill">互動雛型 Demo</span>
-      </div>
-
-      <div class="launcher-hero">
-        <h1 id="launcherTitle" class="launcher-title">你想先體驗哪個功能？</h1>
-        <p class="launcher-sub">專為學生合租設計的室友配對網站：先用 6 題抓出生活合拍度，再像探探／Tinder 一樣左滑右滑找室友！</p>
-      </div>
-
-      <div class="launcher-user-strip">
-        <div class="launcher-avatar-wrap">
-          <img id="launcherUserImg" src="assets/profiles/ray.jpg" alt="林睿洋 Ray" onerror="this.style.display='none'" />
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="submitReportBtn" class="pill-btn-outline" type="button">提交檢舉回報</button>
+          <button id="confirmBlockBtn" class="pill-btn-outline danger" type="button">封鎖並解除配對</button>
         </div>
-        <div class="launcher-user-info">
-          <strong id="launcherUserName">林睿洋 Ray</strong>
-          <span id="launcherUserMeta">臺灣大學 · 地理環境資源學系（已加入展示名單與個人檔案）</span>
-        </div>
-      </div>
-
-      <div class="launcher-grid">
-        <button id="launchQuizBtn" type="button" class="launcher-option-card quiz">
-          <span class="launcher-opt-tag">Step 1 · 推薦流程</span>
-          <div class="launcher-opt-icon">📝</div>
-          <h3>生活習慣合拍測驗</h3>
-          <p>透過 6 個租屋關鍵問題（作息、整潔、訪客、冷氣、預算與學區），即時算出每位室友的合拍分數。</p>
-          <span class="pill-btn-outline launcher-cta">開始做題目 →</span>
-        </button>
-
-        <button id="launchSwipeBtn" type="button" class="launcher-option-card swipe primary">
-          <span class="launcher-opt-tag accent">Step 2 · 核心互動</span>
-          <div class="launcher-opt-icon">🔥</div>
-          <h3>左滑右滑找室友</h3>
-          <p>直接進入 Tinder／探探式滑卡舞台！體驗拖曳滑卡、三頁室友檔案、配對成功彈窗與約看房聊天。</p>
-          <span class="pill-btn-primary launcher-cta">直接開始滑卡 →</span>
-        </button>
-      </div>
-
-      <div class="launcher-footer">
-        <button id="launchProfileBtn" type="button" class="ghost-text-btn">👤 查看我的室友檔案</button>
-        <button id="launchResetBtn" type="button" class="ghost-text-btn">↺ 重置所有示範紀錄</button>
       </div>
     </div>
   </div>
@@ -419,9 +516,11 @@
   <!-- Toast Feedback -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <!-- Classic Scripts (Works seamlessly via file:/// and GitHub Pages) -->
-  <script src="js/data.js?v=6"></script>
-  <script src="js/matching.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <!-- Pinned Supabase JS v2 SDK (UMD, works cleanly on GitHub Pages & file:///) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-client.js?v=7"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/matching.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
