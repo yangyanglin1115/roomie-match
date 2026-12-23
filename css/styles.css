@@ -2838,6 +2838,7 @@ button {
 }
 
 .verify-email-figure {
+  flex-shrink: 0;
   margin: 0;
   border-radius: 16px;
   overflow: hidden;
@@ -2884,7 +2885,7 @@ button {
   color: var(--text-secondary);
 }
 
-.verify-steps-list strong {
+.verify-steps-list li > strong {
   display: block;
   color: var(--text-primary);
   margin-bottom: 2px;
