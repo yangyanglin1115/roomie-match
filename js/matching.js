@@ -2,10 +2,10 @@
   'use strict';
 
   const SLEEP_MATRIX = {
-    early: { early: 100, normal: 78, flexible: 72, night: 36 },
-    normal: { early: 78, normal: 100, flexible: 90, night: 64 },
-    night: { early: 36, normal: 64, flexible: 84, night: 100 },
-    flexible: { early: 72, normal: 90, flexible: 96, night: 84 }
+    early: { early: 100, normal: 78, flexible: 74, night: 36 },
+    normal: { early: 78, normal: 100, flexible: 92, night: 64 },
+    night: { early: 36, normal: 64, flexible: 86, night: 100 },
+    flexible: { early: 74, normal: 92, flexible: 96, night: 86 }
   };
 
   const CLEAN_MATRIX = {
@@ -15,15 +15,34 @@
   };
 
   const SOCIAL_MATRIX = {
-    open: { open: 100, occasional: 80, private: 45 },
+    open: { open: 100, occasional: 80, private: 44 },
     occasional: { open: 80, occasional: 100, private: 78 },
-    private: { open: 45, occasional: 78, private: 100 }
+    private: { open: 44, occasional: 78, private: 100 }
   };
 
-  const ENV_MATRIX = {
-    quiet_ac: { quiet_ac: 100, moderate: 78, easygoing: 90 },
-    moderate: { quiet_ac: 78, moderate: 100, easygoing: 94 },
-    easygoing: { quiet_ac: 90, moderate: 94, easygoing: 100 }
+  const AC_MATRIX = {
+    cold_24: { cold_24: 100, cool_26: 82, eco_27: 54, no_ac: 28 },
+    cool_26: { cold_24: 82, cool_26: 100, eco_27: 84, no_ac: 52 },
+    eco_27: { cold_24: 54, cool_26: 84, eco_27: 100, no_ac: 80 },
+    no_ac: { cold_24: 28, cool_26: 52, eco_27: 80, no_ac: 100 }
+  };
+
+  const NOISE_MATRIX = {
+    silent: { silent: 100, headphones: 84, lively: 38 },
+    headphones: { silent: 84, headphones: 100, lively: 76 },
+    lively: { silent: 38, headphones: 76, lively: 100 }
+  };
+
+  const COOK_MATRIX = {
+    none: { none: 100, light: 84, frequent: 62 },
+    light: { none: 84, light: 100, frequent: 86 },
+    frequent: { none: 62, light: 86, frequent: 100 }
+  };
+
+  const CHORE_MATRIX = {
+    split_roster: { split_roster: 100, by_usage: 82, flexible_help: 68 },
+    by_usage: { split_roster: 82, by_usage: 100, flexible_help: 74 },
+    flexible_help: { split_roster: 68, by_usage: 74, flexible_help: 100 }
   };
 
   const BUDGET_RANGES = {
@@ -37,12 +56,18 @@
     return (global.RoomieData && global.RoomieData.LABELS) || {};
   }
 
+  function statusTag(val) {
+    if (val >= 85) return 'great';
+    if (val >= 66) return 'ok';
+    return 'diff';
+  }
+
   function computeBudgetAndAreaScore(userPrefs, profile) {
     const range = BUDGET_RANGES[userPrefs.budgetTier] || [7000, 10200];
     const uMin = range[0];
     const uMax = range[1];
-    const pMin = profile.budgetMin;
-    const pMax = profile.budgetMax;
+    const pMin = Number(profile.budgetMin) || 7000;
+    const pMax = Number(profile.budgetMax) || 10000;
 
     const overlapMin = Math.max(uMin, pMin);
     const overlapMax = Math.min(uMax, pMax);
@@ -61,7 +86,7 @@
     const peerAreas = Array.isArray(profile.areas) ? profile.areas : [profile.area];
     const commonAreas = userAreas.filter((a) => peerAreas.includes(a));
 
-    let areaScore = 70;
+    let areaScore = 72;
     if (userAreas.length === 0) {
       areaScore = 88;
     } else if (commonAreas.length >= 2) {
@@ -80,37 +105,44 @@
     };
   }
 
-  function computeStatusAndDealbreakers(userPrefs, profile) {
-    let score = 78;
-    if (userPrefs.status === 'either' || userPrefs.status === profile.status) {
+  function computeLimitsScore(userPrefs, profile) {
+    const uLimits = Array.isArray(userPrefs.lifestyleLimits) ? userPrefs.lifestyleLimits : [];
+    const pLimits = Array.isArray(profile.prefs && profile.prefs.lifestyleLimits) ? profile.prefs.lifestyleLimits : [];
+    let score = 84;
+    const conflicts = [];
+    const matches = [];
+
+    const has = (arr, kw) => arr.some((s) => s.includes(kw));
+
+    // Pet vs allergy hard conflict
+    if ((has(uLimits, '我自己有養寵物') && has(pLimits, '過敏')) || (has(pLimits, '我自己有寵物') && has(uLimits, '過敏'))) {
+      score -= 48;
+      conflicts.push('寵物與過敏衝突');
+    }
+    // Smoking conflict
+    if ((has(uLimits, '嚴格禁菸') && has(pLimits, '抽菸')) || (has(pLimits, '嚴格禁菸') && has(uLimits, '抽菸'))) {
+      score -= 35;
+      conflicts.push('抽菸習慣差異');
+    }
+    // Positive alignments
+    if (has(uLimits, '嚴格禁菸') && has(pLimits, '嚴格禁菸')) {
       score += 12;
-    } else {
-      score -= 8;
+      matches.push('皆嚴格禁菸');
     }
-
-    const userTags = Array.isArray(userPrefs.mustTags) ? userPrefs.mustTags : [];
-    const peerTags = Array.isArray(profile.prefs && profile.prefs.mustTags) ? profile.prefs.mustTags : [];
-    const matchedTags = userTags.filter((t) => peerTags.includes(t));
-
-    if (userTags.length > 0) {
-      const ratio = matchedTags.length / userTags.length;
-      score = Math.round(score * 0.5 + (ratio * 100) * 0.5);
+    if (has(uLimits, '歡迎室友養寵物') && (has(pLimits, '歡迎室友養寵物') || has(pLimits, '我自己有養寵物'))) {
+      score += 8;
+      matches.push('寵物友善');
     }
-
     if (userPrefs.genderPref && userPrefs.genderPref !== 'any' && userPrefs.genderPref !== profile.gender) {
-      score = Math.min(score, 40);
+      score = Math.min(score, 38);
+      conflicts.push('性別條件不符');
     }
 
     return {
-      score: Math.max(35, Math.min(100, score)),
-      matchedTags
+      score: Math.max(25, Math.min(100, score)),
+      conflicts,
+      matches
     };
-  }
-
-  function statusTag(val) {
-    if (val >= 86) return 'great';
-    if (val >= 68) return 'ok';
-    return 'diff';
   }
 
   function computeMatch(userPrefs, profile) {
@@ -118,22 +150,28 @@
     const prefs = userPrefs || {};
     const p = profile.prefs || {};
 
-    const sleepScore = (SLEEP_MATRIX[prefs.sleep] && SLEEP_MATRIX[prefs.sleep][p.sleep]) || 75;
-    const cleanScore = (CLEAN_MATRIX[prefs.cleanliness] && CLEAN_MATRIX[prefs.cleanliness][p.cleanliness]) || 75;
-    const socialScore = (SOCIAL_MATRIX[prefs.social] && SOCIAL_MATRIX[prefs.social][p.social]) || 75;
-    const envScore = (ENV_MATRIX[prefs.environment] && ENV_MATRIX[prefs.environment][p.environment]) || 80;
+    const sleepScore = (SLEEP_MATRIX[prefs.sleep] && SLEEP_MATRIX[prefs.sleep][p.sleep]) || 76;
+    const cleanScore = (CLEAN_MATRIX[prefs.cleanliness] && CLEAN_MATRIX[prefs.cleanliness][p.cleanliness]) || 76;
+    const socialScore = (SOCIAL_MATRIX[prefs.social] && SOCIAL_MATRIX[prefs.social][p.social]) || 76;
+    const acScore = (AC_MATRIX[prefs.acTemp] && AC_MATRIX[prefs.acTemp][p.acTemp]) || 80;
+    const noiseScore = (NOISE_MATRIX[prefs.noise] && NOISE_MATRIX[prefs.noise][p.noise]) || 80;
+    const cookScore = (COOK_MATRIX[prefs.cooking] && COOK_MATRIX[prefs.cooking][p.cooking]) || 82;
+    const choreScore = (CHORE_MATRIX[prefs.chores] && CHORE_MATRIX[prefs.chores][p.chores]) || 80;
     const housingRes = computeBudgetAndAreaScore(prefs, profile);
-    const dealRes = computeStatusAndDealbreakers(prefs, profile);
+    const limitRes = computeLimitsScore(prefs, profile);
 
     const rawScore =
-      sleepScore * 0.22 +
-      cleanScore * 0.20 +
-      socialScore * 0.16 +
-      envScore * 0.14 +
-      housingRes.score * 0.18 +
-      dealRes.score * 0.10;
+      sleepScore * 0.16 +
+      cleanScore * 0.14 +
+      acScore * 0.14 +
+      noiseScore * 0.12 +
+      socialScore * 0.10 +
+      cookScore * 0.08 +
+      limitRes.score * 0.10 +
+      choreScore * 0.06 +
+      housingRes.score * 0.10;
 
-    const score = Math.max(45, Math.min(99, Math.round(rawScore)));
+    const score = Math.max(40, Math.min(99, Math.round(rawScore)));
 
     const breakdown = [
       {
@@ -143,6 +181,22 @@
         userText: (labels.sleep && labels.sleep[prefs.sleep]) || '正常作息',
         peerText: (labels.sleep && labels.sleep[p.sleep]) || '正常作息',
         status: statusTag(sleepScore)
+      },
+      {
+        key: 'acTemp',
+        label: '冷氣溫度',
+        score: acScore,
+        userText: (labels.acTemp && labels.acTemp[prefs.acTemp]) || '25–26°C',
+        peerText: (labels.acTemp && labels.acTemp[p.acTemp]) || '25–26°C',
+        status: statusTag(acScore)
+      },
+      {
+        key: 'noise',
+        label: '音量習慣',
+        score: noiseScore,
+        userText: (labels.noise && labels.noise[prefs.noise]) || '耳機輕聲',
+        peerText: (labels.noise && labels.noise[p.noise]) || '耳機輕聲',
+        status: statusTag(noiseScore)
       },
       {
         key: 'cleanliness',
@@ -161,56 +215,51 @@
         status: statusTag(socialScore)
       },
       {
-        key: 'environment',
-        label: '冷氣音量',
-        score: envScore,
-        userText: (labels.environment && labels.environment[prefs.environment]) || '適度彈性',
-        peerText: (labels.environment && labels.environment[p.environment]) || '適度彈性',
-        status: statusTag(envScore)
+        key: 'cooking',
+        label: '開伙習慣',
+        score: cookScore,
+        userText: (labels.cooking && labels.cooking[prefs.cooking]) || '輕食料理',
+        peerText: (labels.cooking && labels.cooking[p.cooking]) || '輕食料理',
+        status: statusTag(cookScore)
       },
       {
         key: 'housing',
         label: '預算學區',
         score: housingRes.score,
         userText: (labels.budget && labels.budget[prefs.budgetTier]) || '$7k–10k',
-        peerText: `$${profile.budgetMin.toLocaleString()}–$${profile.budgetMax.toLocaleString()}`,
+        peerText: `$${Number(profile.budgetMin || 7000).toLocaleString()}–$${Number(profile.budgetMax || 10000).toLocaleString()}`,
         status: statusTag(housingRes.score)
       },
       {
-        key: 'dealbreakers',
-        label: '條件底線',
-        score: dealRes.score,
-        userText: (labels.status && labels.status[prefs.status]) || '彈性皆可',
-        peerText: (labels.status && labels.status[profile.status]) || '找房中',
-        status: statusTag(dealRes.score)
+        key: 'chores',
+        label: '家務與底線',
+        score: Math.round(choreScore * 0.45 + limitRes.score * 0.55),
+        userText: (labels.chores && labels.chores[prefs.chores]) || '均分排班',
+        peerText: (labels.chores && labels.chores[p.chores]) || '均分排班',
+        status: statusTag(Math.round(choreScore * 0.45 + limitRes.score * 0.55))
       }
     ];
 
     const highlights = [];
-    if (sleepScore >= 88) highlights.push('作息高度同步');
+    if (acScore >= 90 && labels.acTemp && labels.acTemp[p.acTemp]) {
+      highlights.push(`冷氣 ${labels.acTemp[p.acTemp].split('（')[0]}`);
+    }
+    if (sleepScore >= 88) highlights.push('作息同步');
+    if (noiseScore >= 88) highlights.push('音量合拍');
     if (cleanScore >= 82) highlights.push('整潔理念一致');
     if (housingRes.commonAreas.length > 0) highlights.push(`同看 ${housingRes.commonAreas[0]}`);
-    if (housingRes.budgetScore >= 90) highlights.push('預算區間吻合');
-    if (socialScore >= 88) highlights.push('訪客界線合拍');
-    if (profile.status === 'has_room') highlights.push('已有成屋可入住');
-    if (dealRes.matchedTags.includes('不抽菸')) highlights.push('皆不抽菸');
+    if (profile.status === 'has_room') highlights.push('已有成屋');
+    limitRes.matches.forEach((m) => highlights.push(m));
 
-    const cautions = [];
-    if (sleepScore < 65) {
-      cautions.push(`作息略不同：對方${(labels.sleep && labels.sleep[p.sleep]) || ''}`);
-    } else if (cleanScore < 65) {
-      cautions.push(`整潔期待差異：對方${(labels.cleanliness && labels.cleanliness[p.cleanliness]) || ''}`);
-    } else if (socialScore < 65) {
-      cautions.push(`訪客偏好差異：對方${(labels.social && labels.social[p.social]) || ''}`);
-    } else if (housingRes.budgetScore < 65) {
-      cautions.push('預算區間稍有落差');
-    }
+    const cautions = [...limitRes.conflicts];
+    if (acScore < 55) cautions.push('冷氣溫度偏好差異大');
+    if (sleepScore < 60) cautions.push('作息時間略不同');
 
     return {
       score,
       breakdown,
-      highlights: highlights.slice(0, 3),
-      cautions: cautions.slice(0, 1)
+      highlights: Array.from(new Set(highlights)).slice(0, 3),
+      cautions: cautions.slice(0, 2)
     };
   }
 
@@ -229,7 +278,7 @@
           const areas = Array.isArray(profile.areas) ? profile.areas : [profile.area];
           if (!areas.includes(f.area)) return false;
         }
-        if (f.maxBudget && profile.budgetMin > Number(f.maxBudget)) {
+        if (f.maxBudget && Number(profile.budgetMin) > Number(f.maxBudget)) {
           return false;
         }
         if (f.gender && f.gender !== 'all' && profile.gender !== f.gender) {

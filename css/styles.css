@@ -2716,3 +2716,203 @@ button {
   font-size: 18px;
   flex-shrink: 0;
 }
+
+/* ============================================================
+   Unified SVG Icon System & Verification Guide Modal
+   ============================================================ */
+.ri {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.inline-flex-btn,
+.icon-pill-btn,
+.invite-chip-btn,
+.inline-flex-title,
+.status-badge,
+.active-pill,
+.verified-pill,
+.verified-mini-pill,
+.highlight-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.inline-flex-title {
+  justify-content: flex-start;
+  gap: 7px;
+}
+
+.empty-icon-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--accent-coral);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.empty-icon-circle.lg {
+  width: 70px;
+  height: 70px;
+}
+
+.quiz-option-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.quiz-option-card.selected .quiz-option-icon-box {
+  background: var(--accent-gradient);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.launcher-opt-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+
+.launcher-opt-icon-box.accent {
+  background: rgba(255, 88, 100, 0.12);
+  border-color: rgba(255, 88, 100, 0.25);
+  color: var(--accent-coral);
+}
+
+.link-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b6542;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-inline-btn:hover {
+  color: #064e3b;
+}
+
+.verify-guide-card {
+  max-width: 600px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.verify-guide-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.verify-guide-lead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.verify-email-figure {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong);
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(18, 22, 34, 0.08);
+}
+
+.verify-email-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.verify-email-figure figcaption {
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.verify-email-figure code,
+.verify-steps-list code {
+  background: rgba(29, 29, 31, 0.07);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+
+.verify-steps-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.verify-steps-list li {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.verify-steps-list strong {
+  display: block;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.special-note-box {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.special-note-box strong {
+  display: block;
+  color: #ffffff;
+  margin-bottom: 3px;
+}
+
+.special-note-light {
+  background: var(--bg-app);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}

@@ -2,6 +2,7 @@
   'use strict';
 
   const sb = global.RoomieSupabase;
+  const { icon } = global.RoomieIcons;
   const {
     QUIZ_QUESTIONS,
     LABELS,
@@ -33,14 +34,14 @@
       userProfile: deepClone(DEFAULT_USER_PROFILE),
       userPrefs: deepClone(DEFAULT_USER_PREFS),
       filters: deepClone(DEFAULT_FILTERS),
-      profiles: [],        // All visible real candidate profiles from Supabase
-      profilesById: {},    // Cache of candidate + matched peer profiles
-      swiped: {},          // target_id -> action
-      history: [],         // [{ id, action, matchId }]
-      matches: [],         // [{ id (match_id), peerId, createdAt }]
-      messages: {},        // peerId -> [{ id, sender, type, text, time }]
-      unread: {},          // peerId -> true
-      activeChatId: null   // peerId
+      profiles: [],
+      profilesById: {},
+      swiped: {},
+      history: [],
+      matches: [],
+      messages: {},
+      unread: {},
+      activeChatId: null
     };
   }
 
@@ -115,6 +116,8 @@
     el.authEmailInput = document.getElementById('authEmailInput');
     el.authPasswordInput = document.getElementById('authPasswordInput');
     el.authSubmitBtn = document.getElementById('authSubmitBtn');
+
+    el.verifyGuideModal = document.getElementById('verifyGuideModal');
 
     el.demoLauncher = document.getElementById('demoLauncher');
     el.launcherAvatarWrap = document.getElementById('launcherAvatarWrap');
@@ -212,9 +215,7 @@
 
   function formatTime(isoStr) {
     const d = isoStr ? new Date(isoStr) : new Date();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
   function getBudgetLabel(val) {
@@ -224,7 +225,11 @@
 
   function mapDbProfileToUi(row) {
     const roomInfo = row.room_info || DEFAULT_USER_PROFILE.roomInfo;
-    const prefs = row.prefs || DEFAULT_USER_PREFS;
+    const rawPrefs = row.prefs || {};
+    const prefs = {
+      ...deepClone(DEFAULT_USER_PREFS),
+      ...rawPrefs
+    };
     const ui = {
       id: row.id,
       name: row.name || '新室友',
@@ -236,8 +241,8 @@
       photo: row.photo_url || '',
       photoPosition: row.photo_position || 'center 20%',
       fallbackGradient: hashGradient(row.id),
-      tagline: row.tagline || `${row.school || '大學'}學生｜歡迎聊聊生活習慣與租屋需求！`,
-      bio: row.bio || '還沒填寫詳細自我介紹，配對後可以直接打招呼聊聊～',
+      tagline: row.tagline || `${row.school || '大學'}學生｜歡迎聊聊生活習慣與租屋需求。`,
+      bio: row.bio || '還沒填寫詳細自我介紹，配對後可以直接打招呼聊聊。',
       area: row.area || '公館／台大',
       areas: Array.isArray(row.areas) && row.areas.length > 0 ? row.areas : [row.area || '公館／台大'],
       budgetMin: Number(row.budget_min) || 7000,
@@ -255,17 +260,8 @@
           : ['歡迎先聊聊生活習慣'],
         utilitiesSplit: roomInfo.utilitiesSplit || '台水台電依帳單均分'
       },
-      prefs: {
-        sleep: prefs.sleep || 'normal',
-        cleanliness: prefs.cleanliness || 'tidy',
-        social: prefs.social || 'occasional',
-        environment: prefs.environment || 'moderate',
-        budgetTier: prefs.budgetTier || '7k_10k',
-        status: prefs.status || 'either',
-        genderPref: prefs.genderPref || 'any',
-        mustTags: Array.isArray(prefs.mustTags) ? prefs.mustTags : ['不抽菸']
-      },
-      tags: Array.isArray(row.tags) && row.tags.length > 0 ? row.tags : ['不抽菸'],
+      prefs,
+      tags: Array.isArray(row.tags) && row.tags.length > 0 ? row.tags : ['嚴格禁菸（含電子菸）'],
       houseRules: Array.isArray(row.house_rules) && row.house_rules.length > 0
         ? row.house_rules
         : DEFAULT_USER_PROFILE.houseRules
@@ -282,6 +278,14 @@
     return state.matches.find((m) => m.peerId === peerId) || null;
   }
 
+  function openVerifyGuide() {
+    el.verifyGuideModal.classList.remove('hidden');
+  }
+
+  function closeVerifyGuide() {
+    el.verifyGuideModal.classList.add('hidden');
+  }
+
   /* ============================================================
      AUTH FLOW (OPEN EMAIL + .EDU.TW AUTO VERIFIED)
      ============================================================ */
@@ -296,9 +300,9 @@
     hideAuthAlert();
   }
 
-  function showAuthAlert(type, message) {
+  function showAuthAlert(type, messageHtml) {
     el.authAlert.className = `auth-alert ${type}`;
-    el.authAlert.textContent = message;
+    el.authAlert.innerHTML = messageHtml;
     el.authAlert.classList.remove('hidden');
   }
 
@@ -319,10 +323,10 @@
   function translateAuthError(msg) {
     const s = String(msg || '');
     if (/invalid login credentials/i.test(s)) return '帳號或密碼錯誤，請再確認一次。';
-    if (/email not confirmed/i.test(s)) return '此信箱尚未完成驗證，請先至信箱點擊驗證連結再登入。';
+    if (/email not confirmed/i.test(s)) return '此信箱尚未完成驗證，請先開啟 Supabase Auth 驗證信並點擊連結。';
     if (/user already registered/i.test(s)) return '這個信箱已經註冊過了，請直接切換到「登入帳號」。';
     if (/password should be at least/i.test(s)) return '密碼長度至少需要 6 碼。';
-    return s || '操作失敗，請稍後再試。';
+    return escapeHtml(s || '操作失敗，請稍後再試。');
   }
 
   async function handleAuthSubmit(e) {
@@ -345,7 +349,9 @@
       if (authMode === 'login') {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) {
-          showAuthAlert('error', translateAuthError(error.message));
+          const isUnconfirmed = /email not confirmed/i.test(error.message || '');
+          const extra = isUnconfirmed ? ' <button type="button" class="link-inline-btn" data-action="open-verify-guide">查看驗證信範例</button>' : '';
+          showAuthAlert('error', translateAuthError(error.message) + extra);
           return;
         }
         if (data && data.user) {
@@ -358,6 +364,7 @@
           email,
           password,
           options: {
+            emailRedirectTo: 'https://yangyanglin1115.github.io/roomie-match/',
             data: { name, school }
           }
         });
@@ -366,13 +373,13 @@
           return;
         }
         if (data && data.session && data.user) {
-          showToast('註冊成功！歡迎加入宿配 Roomie 🎉');
+          showToast('註冊成功，歡迎加入宿配 Roomie');
           await onAuthenticated(data.user, true);
         } else {
           const isEdu = email.toLowerCase().endsWith('.edu.tw');
           showAuthAlert(
             'info',
-            `已寄出驗證信至 ${email}！請前往信箱點擊確認連結${isEdu ? '（驗證後將自動獲得「✓ 學生認證」徽章）' : ''}，再回來登入。`
+            `已寄出驗證信至 ${escapeHtml(email)}（寄件者：Supabase Auth）。請點擊信中的 Confirm email address 完成認證${isEdu ? '，並自動獲得學生認證徽章' : ''}。<br><button type="button" class="link-inline-btn" data-action="open-verify-guide">查看驗證信截圖範例</button>`
           );
           setAuthMode('login');
           el.authEmailInput.value = email;
@@ -408,16 +415,13 @@
     await loadAllUserData();
     setupRealtime();
     refreshAll();
-    if (showLauncherAfter) {
-      openLauncher();
-    }
+    if (showLauncherAfter) openLauncher();
   }
 
   async function loadAllUserData() {
     if (!sb || !state.user) return;
     const uid = state.user.id;
 
-    // 1. Load (or ensure) current user's profile
     const { data: myRow, error: myErr } = await sb
       .from('profiles')
       .select('*')
@@ -433,7 +437,7 @@
     if (myRow) {
       const ui = mapDbProfileToUi(myRow);
       state.userProfile = { ...ui, avatar: ui.photo, avatarInitial: getInitial(ui.name) };
-      state.userPrefs = { ...DEFAULT_USER_PREFS, ...ui.prefs };
+      state.userPrefs = { ...deepClone(DEFAULT_USER_PREFS), ...ui.prefs };
       state.quizCompleted = Boolean(myRow.quiz_completed);
       state.profilesById[uid] = ui;
     } else {
@@ -443,7 +447,6 @@
       return loadAllUserData();
     }
 
-    // 2. Load swipes, matches, visible profiles in parallel
     const [swipesRes, matchesRes, profilesRes] = await Promise.all([
       sb.from('swipes').select('target_id, action, created_at').eq('swiper_id', uid).order('created_at', { ascending: true }),
       sb.from('matches').select('id, user_a, user_b, created_at').order('created_at', { ascending: false }),
@@ -452,9 +455,7 @@
 
     state.swiped = {};
     if (swipesRes.data) {
-      swipesRes.data.forEach((s) => {
-        state.swiped[s.target_id] = s.action;
-      });
+      swipesRes.data.forEach((s) => { state.swiped[s.target_id] = s.action; });
     }
 
     const profilesById = { [uid]: state.profilesById[uid] };
@@ -467,16 +468,13 @@
       });
     }
 
-    // Load any matched peer profiles that might be paused (is_visible = false)
     const rawMatches = matchesRes.data || [];
     const peerIds = rawMatches.map((m) => (m.user_a === uid ? m.user_b : m.user_a));
     const missingPeerIds = peerIds.filter((pid) => !profilesById[pid]);
     if (missingPeerIds.length > 0) {
       const { data: extraPeers } = await sb.from('profiles').select('*').in('id', missingPeerIds);
       if (extraPeers) {
-        extraPeers.forEach((row) => {
-          profilesById[row.id] = mapDbProfileToUi(row);
-        });
+        extraPeers.forEach((row) => { profilesById[row.id] = mapDbProfileToUi(row); });
       }
     }
 
@@ -489,7 +487,6 @@
       }))
       .filter((m) => Boolean(profilesById[m.peerId]));
 
-    // 3. Load messages for all matches
     state.messages = {};
     const matchIds = state.matches.map((m) => m.id);
     if (matchIds.length > 0) {
@@ -525,59 +522,49 @@
 
     realtimeChannel = sb
       .channel(`roomie-live-${uid}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages' },
-        (payload) => {
-          const row = payload.new;
-          if (!row) return;
-          const matchRec = state.matches.find((m) => String(m.id) === String(row.match_id));
-          if (!matchRec) return;
-          const peerId = matchRec.peerId;
-          if (!state.messages[peerId]) state.messages[peerId] = [];
-          if (state.messages[peerId].some((m) => String(m.id) === String(row.id))) return;
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        const row = payload.new;
+        if (!row) return;
+        const matchRec = state.matches.find((m) => String(m.id) === String(row.match_id));
+        if (!matchRec) return;
+        const peerId = matchRec.peerId;
+        if (!state.messages[peerId]) state.messages[peerId] = [];
+        if (state.messages[peerId].some((m) => String(m.id) === String(row.id))) return;
 
-          state.messages[peerId].push({
-            id: row.id,
-            sender: row.sender_id === uid ? 'me' : 'peer',
-            type: row.msg_type || 'text',
-            text: row.content,
-            time: formatTime(row.created_at)
-          });
-
-          if (row.sender_id !== uid && state.activeChatId !== peerId) {
-            state.unread[peerId] = true;
-            const peer = getProfileById(peerId);
-            if (peer) showToast(`收到 ${peer.name} 的新訊息 💬`);
-          }
-          renderSidebar();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'matches' },
-        async (payload) => {
-          const row = payload.new;
-          if (!row) return;
-          if (row.user_a !== uid && row.user_b !== uid) return;
-          const peerId = row.user_a === uid ? row.user_b : row.user_a;
-          if (state.matches.some((m) => String(m.id) === String(row.id))) return;
-
-          if (!state.profilesById[peerId]) {
-            const { data: peerRow } = await sb.from('profiles').select('*').eq('id', peerId).maybeSingle();
-            if (peerRow) state.profilesById[peerId] = mapDbProfileToUi(peerRow);
-          }
-          const peer = getProfileById(peerId);
-          if (!peer) return;
-
-          state.matches.unshift({ id: row.id, peerId, createdAt: row.created_at });
+        state.messages[peerId].push({
+          id: row.id,
+          sender: row.sender_id === uid ? 'me' : 'peer',
+          type: row.msg_type || 'text',
+          text: row.content,
+          time: formatTime(row.created_at)
+        });
+        if (row.sender_id !== uid && state.activeChatId !== peerId) {
           state.unread[peerId] = true;
-          renderSidebar();
-          if (el.matchModal.classList.contains('hidden')) {
-            openMatchModal(peer, computeMatch(state.userPrefs, peer));
-          }
+          const peer = getProfileById(peerId);
+          if (peer) showToast(`收到 ${peer.name} 的新訊息`);
         }
-      )
+        renderSidebar();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches' }, async (payload) => {
+        const row = payload.new;
+        if (!row || (row.user_a !== uid && row.user_b !== uid)) return;
+        const peerId = row.user_a === uid ? row.user_b : row.user_a;
+        if (state.matches.some((m) => String(m.id) === String(row.id))) return;
+
+        if (!state.profilesById[peerId]) {
+          const { data: peerRow } = await sb.from('profiles').select('*').eq('id', peerId).maybeSingle();
+          if (peerRow) state.profilesById[peerId] = mapDbProfileToUi(peerRow);
+        }
+        const peer = getProfileById(peerId);
+        if (!peer) return;
+
+        state.matches.unshift({ id: row.id, peerId, createdAt: row.created_at });
+        state.unread[peerId] = true;
+        renderSidebar();
+        if (el.matchModal.classList.contains('hidden')) {
+          openMatchModal(peer, computeMatch(state.userPrefs, peer));
+        }
+      })
       .subscribe();
   }
 
@@ -589,7 +576,7 @@
   }
 
   /* ============================================================
-     QUIZ LOGIC (persists directly to Supabase profiles)
+     10-QUESTION QUIZ LOGIC
      ============================================================ */
   function openQuiz(startStep) {
     quizStepIndex = typeof startStep === 'number' ? startStep : 0;
@@ -599,14 +586,17 @@
   }
 
   async function saveQuizToSupabase() {
-    if (!sb || !state.user) return;
+    if (!sb || !state.user) return false;
     const range = BUDGET_RANGE_MAP[draftPrefs.budgetTier] || { min: 7000, max: 10000 };
     const areas = Array.isArray(draftPrefs.areas) && draftPrefs.areas.length > 0
       ? draftPrefs.areas
       : [state.userProfile.area || '公館／台大'];
     const nextStatus = draftPrefs.status === 'has_room' ? 'has_room' : (draftPrefs.status === 'looking' ? 'looking' : state.userProfile.status);
 
-    const updatedTags = Array.from(new Set([...(draftPrefs.mustTags || []), ...(state.userProfile.tags || []).filter((t) => !['不抽菸', '可養寵物', '會下廚開伙', '安靜讀書派', '接受電費均分'].includes(t))])).slice(0, 8);
+    const updatedTags = Array.from(new Set([
+      ...(draftPrefs.lifestyleLimits || []).slice(0, 2),
+      ...(draftPrefs.specialTags || []).slice(0, 3)
+    ])).slice(0, 6);
 
     const { error } = await sb
       .from('profiles')
@@ -617,7 +607,7 @@
         budget_min: range.min,
         budget_max: range.max,
         status: nextStatus,
-        tags: updatedTags.length > 0 ? updatedTags : ['不抽菸'],
+        tags: updatedTags.length > 0 ? updatedTags : ['嚴格禁菸（含電子菸）'],
         quiz_completed: true
       })
       .eq('id', state.user.id);
@@ -645,7 +635,7 @@
     el.quizStepCounter.textContent = `${quizStepIndex + 1} / ${total}`;
     el.quizProgressFill.style.width = `${((quizStepIndex + 1) / total) * 100}%`;
     el.quizPrevBtn.classList.toggle('hidden', quizStepIndex === 0);
-    el.quizNextBtn.textContent = quizStepIndex === total - 1 ? '儲存並開始配對 ✨' : '下一步';
+    el.quizNextBtn.textContent = quizStepIndex === total - 1 ? '儲存並開始配對' : '下一步';
 
     let html = `
       <div class="quiz-category-eyebrow">${escapeHtml(q.category)}</div>
@@ -660,13 +650,20 @@
         const selected = currentVal === opt.value ? 'selected' : '';
         html += `
           <button type="button" class="quiz-option-card ${selected}" data-quiz-single="${q.id}" data-value="${opt.value}">
-            <span class="quiz-option-icon">${opt.icon}</span>
+            <span class="quiz-option-icon-box">${icon(opt.icon, 20)}</span>
             <span class="quiz-option-text">
               <strong>${escapeHtml(opt.label)}</strong>
               <span>${escapeHtml(opt.desc)}</span>
             </span>
           </button>
         `;
+      });
+      html += '</div>';
+    } else if (q.type === 'multi_limits') {
+      html += '<div class="chip-select-row">';
+      q.options.forEach((opt) => {
+        const selected = (draftPrefs.lifestyleLimits || []).includes(opt) ? 'selected' : '';
+        html += `<button type="button" class="select-chip ${selected}" data-quiz-limit="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`;
       });
       html += '</div>';
     } else if (q.type === 'compound_housing') {
@@ -683,13 +680,13 @@
         html += `<button type="button" class="select-chip ${selected}" data-quiz-area="${escapeHtml(area)}">${escapeHtml(area)}</button>`;
       });
       html += '</div></div>';
-    } else if (q.type === 'compound_final') {
+    } else if (q.type === 'compound_special') {
       html += '<div class="quiz-subblock"><span class="quiz-subblock-label">租屋狀態偏好</span><div class="quiz-options-list">';
       q.statusOptions.forEach((opt) => {
         const selected = draftPrefs.status === opt.value ? 'selected' : '';
         html += `
           <button type="button" class="quiz-option-card ${selected}" data-quiz-status="${opt.value}">
-            <span class="quiz-option-icon">${opt.icon}</span>
+            <span class="quiz-option-icon-box">${icon(opt.icon, 20)}</span>
             <span class="quiz-option-text"><strong>${escapeHtml(opt.label)}</strong></span>
           </button>
         `;
@@ -703,12 +700,19 @@
       });
       html += '</div></div>';
 
-      html += '<div class="quiz-subblock"><span class="quiz-subblock-label">重視的生活底線（可複選）</span><div class="chip-select-row">';
-      q.mustTags.forEach((tag) => {
-        const selected = (draftPrefs.mustTags || []).includes(tag) ? 'selected' : '';
-        html += `<button type="button" class="select-chip ${selected}" data-quiz-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+      html += '<div class="quiz-subblock"><span class="quiz-subblock-label">特殊要求標籤（可複選）</span><div class="chip-select-row">';
+      q.specialTags.forEach((tag) => {
+        const selected = (draftPrefs.specialTags || []).includes(tag) ? 'selected' : '';
+        html += `<button type="button" class="select-chip ${selected}" data-quiz-special-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
       });
       html += '</div></div>';
+
+      html += `
+        <div class="quiz-subblock">
+          <label class="quiz-subblock-label" for="quizSpecialNoteInput">其他特殊要求／生活雷點（選填）</label>
+          <textarea id="quizSpecialNoteInput" rows="3" maxlength="200" style="width:100%;border:1.5px solid var(--border-strong);border-radius:12px;padding:10px 12px;font-size:13.5px;outline:none;" placeholder="例如：睡覺一定要全暗、對香氛過敏、希望有曬衣陽台...">${escapeHtml(draftPrefs.specialNote || '')}</textarea>
+        </div>
+      `;
     }
 
     el.quizBody.innerHTML = html;
@@ -718,6 +722,17 @@
     const singleBtn = e.target.closest('[data-quiz-single]');
     if (singleBtn) {
       draftPrefs[singleBtn.getAttribute('data-quiz-single')] = singleBtn.getAttribute('data-value');
+      renderQuizStep();
+      return;
+    }
+    const limitBtn = e.target.closest('[data-quiz-limit]');
+    if (limitBtn) {
+      const val = limitBtn.getAttribute('data-quiz-limit');
+      const list = draftPrefs.lifestyleLimits || [];
+      const idx = list.indexOf(val);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(val);
+      draftPrefs.lifestyleLimits = list;
       renderQuizStep();
       return;
     }
@@ -750,14 +765,14 @@
       renderQuizStep();
       return;
     }
-    const tagBtn = e.target.closest('[data-quiz-tag]');
-    if (tagBtn) {
-      const tag = tagBtn.getAttribute('data-quiz-tag');
-      const list = draftPrefs.mustTags || [];
+    const specialBtn = e.target.closest('[data-quiz-special-tag]');
+    if (specialBtn) {
+      const tag = specialBtn.getAttribute('data-quiz-special-tag');
+      const list = draftPrefs.specialTags || [];
       const idx = list.indexOf(tag);
       if (idx >= 0) list.splice(idx, 1);
       else list.push(tag);
-      draftPrefs.mustTags = list;
+      draftPrefs.specialTags = list;
       renderQuizStep();
     }
   }
@@ -770,15 +785,15 @@
     const isTop = layerIndex === 0;
     const layerClass = layerIndex === 0 ? 'is-top' : layerIndex === 1 ? 'is-behind' : 'is-deep';
 
-    const statusText = profile.status === 'has_room' ? '🔑 已有房徵室友' : '🗺️ 想一起找房';
+    const statusText = profile.status === 'has_room' ? `${icon('key', 12)} 已有房徵室友` : `${icon('map', 12)} 想一起找房`;
     const statusClass = profile.status === 'has_room' ? 'has-room' : 'looking';
     const budgetText = `$${profile.budgetMin.toLocaleString()}–$${profile.budgetMax.toLocaleString()}`;
 
     const highlightsHtml = match.highlights
-      .map((h) => `<span class="highlight-chip">✓ ${escapeHtml(h)}</span>`)
+      .map((h) => `<span class="highlight-chip">${icon('check', 12)}${escapeHtml(h)}</span>`)
       .join('');
 
-    const barsHtml = match.breakdown.slice(0, 4).map((b) => `
+    const barsHtml = match.breakdown.slice(0, 5).map((b) => `
       <div class="compat-bar-item">
         <div class="compat-bar-head">
           <strong>${escapeHtml(b.label)} · ${b.score}%</strong>
@@ -789,6 +804,16 @@
         </div>
       </div>
     `).join('');
+
+    const specialTags = (profile.prefs && Array.isArray(profile.prefs.specialTags)) ? profile.prefs.specialTags : [];
+    const specialNote = (profile.prefs && profile.prefs.specialNote) || '';
+    const specialHtml = (specialTags.length > 0 || specialNote)
+      ? `<div class="special-note-box">
+          <strong>特殊要求與雷點</strong>
+          ${specialTags.length > 0 ? `<div>${specialTags.map((t) => `#${escapeHtml(t)}`).join(' · ')}</div>` : ''}
+          ${specialNote ? `<div style="margin-top:3px;">${escapeHtml(specialNote)}</div>` : ''}
+        </div>`
+      : '';
 
     const rulesHtml = profile.houseRules.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
     const roomBulletsHtml = profile.roomInfo.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('');
@@ -809,12 +834,12 @@
             <span>合拍度</span>
             <span class="score-num">${match.score}%</span>
           </div>
-          ${profile.verified ? '<div class="verified-pill">✓ 學生認證</div>' : ''}
+          ${profile.verified ? `<div class="verified-pill">${icon('shield-check', 13)}<span>學生認證</span></div>` : ''}
         </div>
 
         <div class="swipe-stamp like">想合租</div>
         <div class="swipe-stamp nope">先略過</div>
-        <div class="swipe-stamp super">★ 超合拍</div>
+        <div class="swipe-stamp super">超合拍</div>
 
         <div class="card-slide active" data-slide-index="0">
           <div class="slide-photo-bg" style="background:${profile.fallbackGradient}">
@@ -832,7 +857,7 @@
                 <p class="card-school">${escapeHtml(profile.school)} · ${escapeHtml(profile.major)}</p>
               </div>
               <button class="info-circle-btn" type="button" data-action="open-detail" data-id="${escapeHtml(profile.id)}" aria-label="查看完整室友資料">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                ${icon('info', 18)}
               </button>
             </div>
             <p class="card-tagline">${escapeHtml(profile.tagline)}</p>
@@ -847,13 +872,14 @@
               <h3 class="slide-heading">${escapeHtml(profile.name)} × 你的生活節奏</h3>
               <div class="compat-bars-list">${barsHtml}</div>
               <div class="rules-box">
-                <h4>📝 ${escapeHtml(profile.name)} 的合租小公約</h4>
+                <h4 class="inline-flex-title">${icon('file-text', 14)}<span>${escapeHtml(profile.name)} 的合租小公約</span></h4>
                 <ol class="rules-list">${rulesHtml}</ol>
               </div>
+              ${specialHtml}
             </div>
             <div class="slide-hint-footer">
-              <span>← 點左側回照片</span>
-              <span>點右側看房源情報 →</span>
+              <span>${icon('arrow-left', 12)} 點左側回照片</span>
+              <span>點右側看房源情報 ${icon('arrow-right', 12)}</span>
             </div>
           </div>
         </div>
@@ -869,17 +895,19 @@
                   <span class="housing-rent">${escapeHtml(profile.roomInfo.rent)}</span>
                   <span class="housing-movein">${escapeHtml(profile.moveInDate)}</span>
                 </div>
-                <p class="housing-commute">🚇 ${escapeHtml(profile.roomInfo.commute)}</p>
+                <p class="housing-commute inline-flex-title">${icon('train-front', 14)}<span>${escapeHtml(profile.roomInfo.commute)}</span></p>
                 <ul class="housing-bullets">${roomBulletsHtml}</ul>
               </div>
               <div class="bio-card-box">
-                <h4>💬 自我介紹</h4>
+                <h4 class="inline-flex-title">${icon('message-circle', 14)}<span>自我介紹</span></h4>
                 <p>${escapeHtml(profile.bio)}</p>
               </div>
             </div>
             <div class="slide-hint-footer">
-              <span>← 點左側回作息分析</span>
-              <button type="button" class="ghost-mini-btn" data-action="open-detail" data-id="${escapeHtml(profile.id)}">看完整對比 ↗</button>
+              <span>${icon('arrow-left', 12)} 點左側回作息分析</span>
+              <button type="button" class="ghost-mini-btn inline-flex-btn" data-action="open-detail" data-id="${escapeHtml(profile.id)}">
+                <span>看完整對比</span>${icon('arrow-up-right', 13)}
+              </button>
             </div>
           </div>
         </div>
@@ -901,32 +929,24 @@
     if (!hasCards) {
       el.cardStack.innerHTML = '';
       if (state.profiles.length === 0) {
-        el.emptyDeckTitle.textContent = '你是第一批入住的新室友！';
-        el.emptyDeckDesc.textContent = '目前這裡只顯示真實註冊的同學。先把連結分享到台大交流版、Dcard 或社團，邀請正在找室友的朋友加入吧！';
+        el.emptyDeckTitle.textContent = '你是第一批入住的新室友';
+        el.emptyDeckDesc.textContent = '這裡只顯示真實註冊的同學。先把連結分享到台大交流版、Dcard 或社團，邀請正在找室友的朋友加入吧。';
       } else {
-        el.emptyDeckTitle.textContent = '目前條件下的室友都滑完囉！';
-        el.emptyDeckDesc.textContent = '可以試著放寬學區／預算篩選條件，或重新整理看看有沒有剛註冊的新同學！';
+        el.emptyDeckTitle.textContent = '目前條件下的室友都滑完了';
+        el.emptyDeckDesc.textContent = '可以試著放寬學區／預算篩選條件，或重新整理看看有沒有剛註冊的新同學。';
       }
       return;
     }
 
-    const visibleSlice = currentDeck.slice(0, 3);
-    el.cardStack.innerHTML = visibleSlice
-      .map((item, idx) => buildCardHtml(item, idx))
-      .reverse()
-      .join('');
-
+    el.cardStack.innerHTML = currentDeck.slice(0, 3).map((item, idx) => buildCardHtml(item, idx)).reverse().join('');
     const topCard = el.cardStack.querySelector('.roomie-card.is-top');
-    if (topCard) {
-      attachCardPointerHandlers(topCard);
-    }
+    if (topCard) attachCardPointerHandlers(topCard);
   }
 
   function switchCardSlide(cardEl, delta) {
     const current = Number(cardEl.getAttribute('data-slide') || '0');
     const next = Math.max(0, Math.min(2, current + delta));
     if (next === current) return;
-
     cardEl.setAttribute('data-slide', String(next));
     cardEl.querySelectorAll('.card-slide').forEach((s, idx) => s.classList.toggle('active', idx === next));
     cardEl.querySelectorAll('.slide-bar').forEach((b, idx) => b.classList.toggle('active', idx === next));
@@ -936,46 +956,33 @@
      POINTER SWIPE PHYSICS
      ============================================================ */
   function attachCardPointerHandlers(cardEl) {
-    let startX = 0;
-    let startY = 0;
-    let currentX = 0;
-    let currentY = 0;
-    let isPointerDown = false;
-    let hasDragged = false;
-
+    let startX = 0, startY = 0, currentX = 0, currentY = 0;
+    let isPointerDown = false, hasDragged = false;
     const likeStamp = cardEl.querySelector('.swipe-stamp.like');
     const nopeStamp = cardEl.querySelector('.swipe-stamp.nope');
     const superStamp = cardEl.querySelector('.swipe-stamp.super');
 
     cardEl.addEventListener('pointerdown', (e) => {
       if (isAnimatingSwipe || e.target.closest('button')) return;
-      isPointerDown = true;
-      hasDragged = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      currentX = 0;
-      currentY = 0;
+      isPointerDown = true; hasDragged = false;
+      startX = e.clientX; startY = e.clientY;
+      currentX = 0; currentY = 0;
       cardEl.setPointerCapture(e.pointerId);
     });
 
     cardEl.addEventListener('pointermove', (e) => {
       if (!isPointerDown) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
       if (!hasDragged && Math.hypot(dx, dy) > 9) {
         hasDragged = true;
         cardEl.classList.add('is-dragging');
       }
       if (!hasDragged) return;
-
-      currentX = dx;
-      currentY = dy;
+      currentX = dx; currentY = dy;
       cardEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${dx * 0.055}deg)`;
       if (likeStamp) likeStamp.style.opacity = String(Math.max(0, Math.min(1, (dx - 24) / 95)));
       if (nopeStamp) nopeStamp.style.opacity = String(Math.max(0, Math.min(1, (-dx - 24) / 95)));
-      if (superStamp) {
-        superStamp.style.opacity = String((dy < -30 && Math.abs(dx) < 85) ? Math.max(0, Math.min(1, (-dy - 30) / 85)) : 0);
-      }
+      if (superStamp) superStamp.style.opacity = String((dy < -30 && Math.abs(dx) < 85) ? Math.max(0, Math.min(1, (-dy - 30) / 85)) : 0);
     });
 
     function finishPointer(e) {
@@ -983,14 +990,11 @@
       isPointerDown = false;
       cardEl.classList.remove('is-dragging');
       if (cardEl.hasPointerCapture(e.pointerId)) cardEl.releasePointerCapture(e.pointerId);
-
       if (!hasDragged) {
         const rect = cardEl.getBoundingClientRect();
-        const relX = (e.clientX - rect.left) / rect.width;
-        switchCardSlide(cardEl, relX < 0.35 ? -1 : 1);
+        switchCardSlide(cardEl, ((e.clientX - rect.left) / rect.width) < 0.35 ? -1 : 1);
         return;
       }
-
       if (currentX > 105) commitSwipe('like');
       else if (currentX < -105) commitSwipe('nope');
       else if (currentY < -105 && Math.abs(currentX) < 95) commitSwipe('superlike');
@@ -1036,7 +1040,6 @@
     state.swiped[profile.id] = action;
     state.history.push({ id: profile.id, action });
 
-    // Persist swipe to Supabase
     const { error: swipeErr } = await sb
       .from('swipes')
       .upsert({ swiper_id: uid, target_id: profile.id, action }, { onConflict: 'swiper_id,target_id' });
@@ -1074,35 +1077,25 @@
       isAnimatingSwipe = false;
       renderDeck();
       renderSidebar();
-
-      if (matchedRecord) {
-        openMatchModal(profile, matchInfo);
-      } else if (action === 'like' || action === 'superlike') {
-        showToast(`已送出${action === 'superlike' ? '超合拍' : '喜歡'}給 ${profile.name}，等待對方回應 💌`);
-      }
+      if (matchedRecord) openMatchModal(profile, matchInfo);
+      else if (action === 'like' || action === 'superlike') showToast(`已送出${action === 'superlike' ? '超合拍' : '喜歡'}給 ${profile.name}，等待對方回應`);
     }, 280);
   }
 
   async function handleRewind() {
     if (isAnimatingSwipe || state.history.length === 0 || !sb || !state.user) return;
     const last = state.history.pop();
-    const { error } = await sb
-      .from('swipes')
-      .delete()
-      .eq('swiper_id', state.user.id)
-      .eq('target_id', last.id);
-
+    const { error } = await sb.from('swipes').delete().eq('swiper_id', state.user.id).eq('target_id', last.id);
     if (error) {
       state.history.push(last);
       showToast('反悔失敗，請稍後再試');
       return;
     }
-
     delete state.swiped[last.id];
     renderDeck();
     const newTop = el.cardStack.querySelector('.roomie-card.is-top');
     if (newTop) newTop.classList.add('is-entering');
-    showToast('已反悔上一步，卡片已回到最上方 ↺');
+    showToast('已反悔上一步，卡片已回到最上方');
   }
 
   /* ============================================================
@@ -1111,13 +1104,13 @@
   function renderActiveFilterPills() {
     const f = state.filters;
     const sortMap = {
-      match: '✨ 合拍度排序',
-      has_room: '🔑 有房優先',
-      budget_asc: '💰 預算由低到高'
+      match: `${icon('sparkles', 13)} 合拍度排序`,
+      has_room: `${icon('key', 13)} 有房優先`,
+      budget_asc: `${icon('wallet', 13)} 預算低到高`
     };
     const pills = [`<span class="active-pill accent">${sortMap[f.sortBy] || sortMap.match}</span>`];
-    if (f.area && f.area !== 'all') pills.push(`<span class="active-pill">📍 ${escapeHtml(f.area)}</span>`);
-    if (Number(f.maxBudget) < 15000) pills.push(`<span class="active-pill">💵 ≤ $${Number(f.maxBudget).toLocaleString()}</span>`);
+    if (f.area && f.area !== 'all') pills.push(`<span class="active-pill">${icon('map-pin', 12)} ${escapeHtml(f.area)}</span>`);
+    if (Number(f.maxBudget) < 15000) pills.push(`<span class="active-pill">${icon('wallet', 12)} ≤ $${Number(f.maxBudget).toLocaleString()}</span>`);
     if (f.status && f.status !== 'all') pills.push(`<span class="active-pill">${f.status === 'has_room' ? '已有房' : '一起找房'}</span>`);
     if (f.gender && f.gender !== 'all') pills.push(`<span class="active-pill">${f.gender === 'female' ? '限女生' : '限男生'}</span>`);
     if (Number(f.minScore) > 45) pills.push(`<span class="active-pill">合拍 ≥ ${f.minScore}%</span>`);
@@ -1134,20 +1127,11 @@
     const areas = ['all', ...AREA_OPTIONS];
     el.filterAreaChips.innerHTML = areas.map((a) => {
       const label = a === 'all' ? '全部學區' : a;
-      const sel = draftFilters.area === a ? 'selected' : '';
-      return `<button type="button" class="select-chip ${sel}" data-filter-area="${escapeHtml(a)}">${escapeHtml(label)}</button>`;
+      return `<button type="button" class="select-chip ${draftFilters.area === a ? 'selected' : ''}" data-filter-area="${escapeHtml(a)}">${escapeHtml(label)}</button>`;
     }).join('');
-
-    document.querySelectorAll('[data-filter-sort]').forEach((btn) => {
-      btn.classList.toggle('selected', btn.getAttribute('data-filter-sort') === draftFilters.sortBy);
-    });
-    document.querySelectorAll('[data-filter-status]').forEach((btn) => {
-      btn.classList.toggle('selected', btn.getAttribute('data-filter-status') === draftFilters.status);
-    });
-    document.querySelectorAll('[data-filter-gender]').forEach((btn) => {
-      btn.classList.toggle('selected', btn.getAttribute('data-filter-gender') === draftFilters.gender);
-    });
-
+    document.querySelectorAll('[data-filter-sort]').forEach((b) => b.classList.toggle('selected', b.getAttribute('data-filter-sort') === draftFilters.sortBy));
+    document.querySelectorAll('[data-filter-status]').forEach((b) => b.classList.toggle('selected', b.getAttribute('data-filter-status') === draftFilters.status));
+    document.querySelectorAll('[data-filter-gender]').forEach((b) => b.classList.toggle('selected', b.getAttribute('data-filter-gender') === draftFilters.gender));
     el.filterBudgetRange.value = String(draftFilters.maxBudget);
     el.filterBudgetVal.textContent = getBudgetLabel(draftFilters.maxBudget);
     el.filterMinScoreRange.value = String(draftFilters.minScore);
@@ -1155,7 +1139,7 @@
   }
 
   /* ============================================================
-     PROFILE DETAIL & SAFETY (BLOCK / REPORT)
+     PROFILE DETAIL & SAFETY
      ============================================================ */
   function openDetailModal(profileId, hideActions) {
     const profile = getProfileById(profileId);
@@ -1179,7 +1163,11 @@
       `;
     }).join('');
 
-    const tagsHtml = profile.tags.map((t) => `<span class="summary-tag">#${escapeHtml(t)}</span>`).join('');
+    const limits = (profile.prefs && Array.isArray(profile.prefs.lifestyleLimits)) ? profile.prefs.lifestyleLimits : [];
+    const specialTags = (profile.prefs && Array.isArray(profile.prefs.specialTags)) ? profile.prefs.specialTags : [];
+    const specialNote = (profile.prefs && profile.prefs.specialNote) || '';
+    const allTags = Array.from(new Set([...limits, ...specialTags, ...(profile.tags || [])]));
+    const tagsHtml = allTags.map((t) => `<span class="summary-tag">${escapeHtml(t)}</span>`).join('');
     const rulesHtml = profile.houseRules.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
     const roomBulletsHtml = profile.roomInfo.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('');
 
@@ -1190,7 +1178,7 @@
           <div class="card-status-row">
             <span class="compat-pill"><span>合拍指數</span><span class="score-num">${match.score}%</span></span>
             <span class="status-badge ${profile.status === 'has_room' ? 'has-room' : 'looking'}">
-              ${profile.status === 'has_room' ? '🔑 已有房徵室友' : '🗺️ 想一起找房'}
+              ${profile.status === 'has_room' ? `${icon('key', 12)} 已有房徵室友` : `${icon('map', 12)} 想一起找房`}
             </span>
           </div>
           <h2 id="detailName" class="card-name">${escapeHtml(profile.name)}<span class="age">${profile.age}</span></h2>
@@ -1200,36 +1188,42 @@
 
       <div class="detail-body">
         <div class="detail-section">
-          <h4>💬 關於 ${escapeHtml(profile.name)}</h4>
+          <h4 class="inline-flex-title">${icon('message-circle', 15)}<span>關於 ${escapeHtml(profile.name)}</span></h4>
           <p class="detail-bio">${escapeHtml(profile.bio)}</p>
         </div>
 
         <div class="detail-section">
-          <h4>🔍 六大生活維度對比（你 vs 對方）</h4>
+          <h4 class="inline-flex-title">${icon('search', 15)}<span>八大生活維度對比（你 vs 對方）</span></h4>
           <div class="compare-grid">${compareHtml}</div>
         </div>
 
+        ${specialNote ? `
         <div class="detail-section">
-          <h4>🏠 ${profile.status === 'has_room' ? '現有房源條件' : '理想合租目標'}</h4>
+          <h4 class="inline-flex-title">${icon('clipboard-list', 15)}<span>其他特殊要求與雷點</span></h4>
+          <div class="special-note-light">${escapeHtml(specialNote)}</div>
+        </div>` : ''}
+
+        <div class="detail-section">
+          <h4 class="inline-flex-title">${icon('home', 15)}<span>${profile.status === 'has_room' ? '現有房源條件' : '理想合租目標'}</span></h4>
           <div class="housing-hero-box" style="margin-bottom:0">
             <h4 class="housing-title">${escapeHtml(profile.roomInfo.title)}</h4>
             <div class="housing-rent-row">
               <span class="housing-rent">${escapeHtml(profile.roomInfo.rent)}</span>
               <span class="housing-movein">${escapeHtml(profile.moveInDate)}</span>
             </div>
-            <p class="housing-commute">🚇 ${escapeHtml(profile.roomInfo.commute)}</p>
+            <p class="housing-commute inline-flex-title">${icon('train-front', 14)}<span>${escapeHtml(profile.roomInfo.commute)}</span></p>
             <ul class="housing-bullets">${roomBulletsHtml}</ul>
-            <p class="housing-commute" style="margin:8px 0 0">💡 ${escapeHtml(profile.roomInfo.utilitiesSplit)}</p>
+            <p class="housing-commute inline-flex-title" style="margin:8px 0 0">${icon('info', 13)}<span>${escapeHtml(profile.roomInfo.utilitiesSplit)}</span></p>
           </div>
         </div>
 
         <div class="detail-section">
-          <h4>📝 合租生活公約</h4>
+          <h4 class="inline-flex-title">${icon('file-text', 15)}<span>合租生活公約</span></h4>
           <ol class="rules-list" style="color:var(--text-secondary)">${rulesHtml}</ol>
         </div>
 
         <div class="detail-section">
-          <h4>🏷️ 個人關鍵字</h4>
+          <h4 class="inline-flex-title">${icon('tag', 15)}<span>生活條件與特殊標籤</span></h4>
           <div class="profile-summary-tags">${tagsHtml}</div>
         </div>
 
@@ -1239,8 +1233,7 @@
       </div>
     `;
 
-    const alreadySwiped = Boolean(state.swiped[profileId]) || Boolean(hideActions);
-    el.detailActionBar.classList.toggle('hidden', alreadySwiped);
+    el.detailActionBar.classList.toggle('hidden', Boolean(state.swiped[profileId]) || Boolean(hideActions));
     el.detailModal.classList.remove('hidden');
   }
 
@@ -1253,31 +1246,17 @@
   async function handleSubmitReport() {
     if (!sb || !state.user || !activeSafetyPeerId) return;
     const reason = el.safetyReasonInput.value.trim() || '使用者回報不當內容';
-    const { error } = await sb.from('reports').insert({
-      reporter_id: state.user.id,
-      reported_id: activeSafetyPeerId,
-      reason
-    });
-    if (error) {
-      showToast('檢舉送出失敗，請稍後再試');
-      return;
-    }
+    const { error } = await sb.from('reports').insert({ reporter_id: state.user.id, reported_id: activeSafetyPeerId, reason });
+    if (error) { showToast('檢舉送出失敗，請稍後再試'); return; }
     el.safetyModal.classList.add('hidden');
-    showToast('已收到你的檢舉回報，感謝協助維護安全社群');
+    showToast('已收到檢舉回報，感謝協助維護安全社群');
   }
 
   async function handleConfirmBlock() {
     if (!sb || !state.user || !activeSafetyPeerId) return;
     const targetId = activeSafetyPeerId;
-    const { error } = await sb.from('blocks').insert({
-      blocker_id: state.user.id,
-      blocked_id: targetId
-    });
-    if (error) {
-      showToast('封鎖失敗，請稍後再試');
-      return;
-    }
-
+    const { error } = await sb.from('blocks').insert({ blocker_id: state.user.id, blocked_id: targetId });
+    if (error) { showToast('封鎖失敗，請稍後再試'); return; }
     el.safetyModal.classList.add('hidden');
     el.detailModal.classList.add('hidden');
     state.profiles = state.profiles.filter((p) => p.id !== targetId);
@@ -1292,7 +1271,7 @@
      ============================================================ */
   function openMatchModal(profile, matchInfo) {
     activeMatchPeerId = profile.id;
-    el.matchSubtext.textContent = `你和 ${profile.name}（${profile.school}）彼此都覺得對方是不錯的室友人選！`;
+    el.matchSubtext.textContent = `你和 ${profile.name}（${profile.school}）彼此都覺得對方是不錯的室友人選。`;
     if (state.userProfile.photo) {
       el.matchUserAvatarCircle.innerHTML = `<img src="${escapeHtml(state.userProfile.photo)}" alt="${escapeHtml(state.userProfile.name)}" style="object-position:center 15%" />`;
     } else {
@@ -1307,28 +1286,21 @@
     }
     el.matchPeerImg.alt = profile.name;
     el.matchPeerImg.style.objectPosition = profile.photoPosition || 'center 20%';
-    el.matchHighlights.innerHTML = matchInfo.highlights
-      .map((h) => `<span class="highlight-chip">✓ ${escapeHtml(h)}</span>`)
-      .join('');
+    el.matchHighlights.innerHTML = matchInfo.highlights.map((h) => `<span class="highlight-chip">${icon('check', 12)}${escapeHtml(h)}</span>`).join('');
     el.matchQuickInput.value = '';
     el.matchQuickInput.placeholder = (profile.icebreakers && profile.icebreakers[0]) || '打個招呼開始聊租屋吧...';
     el.matchModal.classList.remove('hidden');
   }
 
   function openLauncher() {
-    if (!state.user) {
-      openAuthModal();
-      return;
-    }
+    if (!state.user) { openAuthModal(); return; }
     const u = state.userProfile;
     el.launcherUserName.textContent = u.name;
     el.launcherVerifiedPill.classList.toggle('hidden', !u.verified);
+    el.launcherVerifiedPill.innerHTML = `${icon('shield-check', 12)}<span>學生認證</span>`;
     el.launcherUserMeta.textContent = `${u.school} · ${u.major}｜${u.isVisible ? '公開曝光中' : '已暫停曝光'}`;
-    if (u.photo) {
-      el.launcherAvatarWrap.innerHTML = `<img src="${escapeHtml(u.photo)}" alt="${escapeHtml(u.name)}" />`;
-    } else {
-      el.launcherAvatarWrap.textContent = getInitial(u.name);
-    }
+    if (u.photo) el.launcherAvatarWrap.innerHTML = `<img src="${escapeHtml(u.photo)}" alt="${escapeHtml(u.name)}" />`;
+    else el.launcherAvatarWrap.textContent = getInitial(u.name);
     el.demoLauncher.classList.remove('hidden');
   }
 
@@ -1340,11 +1312,8 @@
      SIDEBAR, MATCHES & REALTIME CHAT
      ============================================================ */
   function renderSidebar() {
-    if (state.userProfile.photo) {
-      el.sidebarAvatarWrap.innerHTML = `<img src="${escapeHtml(state.userProfile.photo)}" alt="${escapeHtml(state.userProfile.name)}" />`;
-    } else {
-      el.sidebarAvatarWrap.textContent = getInitial(state.userProfile.name);
-    }
+    if (state.userProfile.photo) el.sidebarAvatarWrap.innerHTML = `<img src="${escapeHtml(state.userProfile.photo)}" alt="${escapeHtml(state.userProfile.name)}" />`;
+    else el.sidebarAvatarWrap.textContent = getInitial(state.userProfile.name);
     el.sidebarUserName.textContent = state.userProfile.name;
 
     const matchCount = state.matches.length;
@@ -1361,14 +1330,13 @@
       const p = getProfileById(rec.peerId);
       if (!p) return '';
       const m = computeMatch(state.userPrefs, p);
-      const isUnread = state.unread[p.id];
       return `
         <button type="button" class="match-tile" data-open-chat="${escapeHtml(p.id)}" style="background:${p.fallbackGradient}">
           ${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'" />` : `<div class="photo-fallback-initials" style="font-size:44px">${escapeHtml(getInitial(p.name))}</div>`}
           <div class="match-tile-scrim" style="z-index:5;">
             <div class="match-tile-top">
               <span class="match-tile-score">${m.score}% 合拍</span>
-              ${isUnread ? '<span class="match-tile-new" title="新訊息"></span>' : ''}
+              ${state.unread[p.id] ? '<span class="match-tile-new" title="新訊息"></span>' : ''}
             </div>
             <div class="match-tile-bottom">
               <span class="match-tile-name">${escapeHtml(p.name)}</span>
@@ -1385,9 +1353,7 @@
       const m = computeMatch(state.userPrefs, p);
       const msgs = state.messages[p.id] || [];
       const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
-      const preview = lastMsg
-        ? (lastMsg.type === 'invite' ? '📅 已傳送約看房／聊聊邀請' : lastMsg.text)
-        : '配對成功！點擊開始破冰聊天 ✨';
+      const preview = lastMsg ? (lastMsg.type === 'invite' ? '已傳送約看房／聊聊邀請卡片' : lastMsg.text) : '配對成功，點擊開始破冰聊天';
       const avatarHtml = p.photo
         ? `<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'" />`
         : `<div class="chat-row-avatar-fallback" style="background:${p.fallbackGradient}">${escapeHtml(getInitial(p.name))}</div>`;
@@ -1405,11 +1371,8 @@
       `;
     }).join('');
 
-    if (state.activeChatId && getMatchRecordByPeer(state.activeChatId)) {
-      renderActiveChat();
-    } else {
-      el.activeChatView.classList.add('hidden');
-    }
+    if (state.activeChatId && getMatchRecordByPeer(state.activeChatId)) renderActiveChat();
+    else el.activeChatView.classList.add('hidden');
   }
 
   function openChatWith(peerId) {
@@ -1425,38 +1388,25 @@
 
   function renderActiveChat() {
     const p = getProfileById(state.activeChatId);
-    if (!p) {
-      el.activeChatView.classList.add('hidden');
-      return;
-    }
-
+    if (!p) { el.activeChatView.classList.add('hidden'); return; }
     const match = computeMatch(state.userPrefs, p);
     el.activeChatView.classList.remove('hidden');
-    if (p.photo) {
-      el.chatPeerAvatar.src = p.photo;
-      el.chatPeerAvatar.style.display = 'block';
-    } else {
-      el.chatPeerAvatar.style.display = 'none';
-    }
+    if (p.photo) { el.chatPeerAvatar.src = p.photo; el.chatPeerAvatar.style.display = 'block'; }
+    else { el.chatPeerAvatar.style.display = 'none'; }
     el.chatPeerAvatar.alt = p.name;
     el.chatPeerName.textContent = p.name;
     el.chatPeerScore.textContent = `${match.score}% 合拍`;
     el.chatPeerSub.textContent = `${p.school} · ${p.area}`;
 
     const msgs = state.messages[p.id] || [];
-    let html = `
-      <div class="chat-system-banner">
-        🎉 你與 ${escapeHtml(p.name)} 合拍度高達 ${match.score}%（看房請結伴同行，勿先匯款）
-      </div>
-    `;
-
+    let html = `<div class="chat-system-banner">你與 ${escapeHtml(p.name)} 合拍度 ${match.score}%（看房請結伴同行，勿先匯款）</div>`;
     msgs.forEach((m) => {
       if (m.type === 'invite') {
         html += `
           <div class="msg-row ${m.sender}">
             <div class="msg-invite-card">
-              <div class="msg-invite-title">📅 約看房／喝咖啡聊聊室友細節</div>
-              <div class="msg-invite-desc">我想邀請你約這週空檔一起看房，或先在學校附近喝杯咖啡確認生活公約！</div>
+              <div class="msg-invite-title inline-flex-title">${icon('calendar', 14)}<span>約看房／喝咖啡聊聊室友細節</span></div>
+              <div class="msg-invite-desc">我想邀請你約這週空檔一起看房，或先在學校附近喝杯咖啡確認生活公約。</div>
             </div>
             <span class="msg-time">${escapeHtml(m.time || '')}</span>
           </div>
@@ -1470,7 +1420,6 @@
         `;
       }
     });
-
     el.chatMessages.innerHTML = html;
     el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
 
@@ -1488,43 +1437,29 @@
 
     const { data, error } = await sb
       .from('messages')
-      .insert({
-        match_id: matchRec.id,
-        sender_id: state.user.id,
-        msg_type: type || 'text',
-        content: text
-      })
+      .insert({ match_id: matchRec.id, sender_id: state.user.id, msg_type: type || 'text', content: text })
       .select('id, match_id, sender_id, msg_type, content, created_at')
       .single();
 
-    if (error) {
-      showToast('訊息傳送失敗，請稍後再試');
-      return;
-    }
-
+    if (error) { showToast('訊息傳送失敗，請稍後再試'); return; }
     if (!state.messages[peerId]) state.messages[peerId] = [];
     if (!state.messages[peerId].some((m) => String(m.id) === String(data.id))) {
-      state.messages[peerId].push({
-        id: data.id,
-        sender: 'me',
-        type: data.msg_type,
-        text: data.content,
-        time: formatTime(data.created_at)
-      });
+      state.messages[peerId].push({ id: data.id, sender: 'me', type: data.msg_type, text: data.content, time: formatTime(data.created_at) });
     }
     renderSidebar();
   }
 
   /* ============================================================
-     MY PROFILE EDITOR (STORAGE UPLOAD + VISIBILITY TOGGLE)
+     MY PROFILE EDITOR
      ============================================================ */
   function buildProfileEditorHtml(prefix) {
     const u = state.userProfile;
     const p = state.userPrefs;
     const summaryTags = [
-      `作息：${(LABELS.sleep && LABELS.sleep[p.sleep]) || ''}`,
-      `整潔：${(LABELS.cleanliness && LABELS.cleanliness[p.cleanliness]) || ''}`,
-      `訪客：${(LABELS.social && LABELS.social[p.social]) || ''}`,
+      `作息：${(LABELS.sleep && LABELS.sleep[p.sleep]) || '正常作息'}`,
+      `冷氣：${(LABELS.acTemp && LABELS.acTemp[p.acTemp]) || '25–26°C'}`,
+      `音量：${(LABELS.noise && LABELS.noise[p.noise]) || '耳機輕聲'}`,
+      `開伙：${(LABELS.cooking && LABELS.cooking[p.cooking]) || '輕食料理'}`,
       `預算：$${Number(u.budgetMin || 7000).toLocaleString()}–$${Number(u.budgetMax || 10000).toLocaleString()}`
     ];
 
@@ -1540,14 +1475,15 @@
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:16px;">${escapeHtml(u.name)}</strong>
-            ${u.verified ? '<span class="verified-mini-pill">✓ 學生認證</span>' : ''}
+            ${u.verified ? `<span class="verified-mini-pill">${icon('shield-check', 12)}<span>學生認證</span></span>` : ''}
           </div>
           <span style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(u.school)} · ${escapeHtml(u.major)}</span>
           <div class="avatar-upload-row">
             <label class="upload-file-label">
-              <span>📷 上傳／更換照片</span>
+              ${icon('camera', 14)}<span>上傳／更換照片</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" data-avatar-upload="${prefix}" hidden />
             </label>
+            <button type="button" class="ghost-mini-btn" data-action="open-verify-guide">認證說明</button>
           </div>
         </div>
       </div>
@@ -1561,12 +1497,12 @@
       </div>
 
       <div class="profile-summary-box">
-        <h4>✨ 我的室友配對條件</h4>
+        <h4 class="inline-flex-title">${icon('sliders', 14)}<span>我的室友配對條件（10 題）</span></h4>
         <div class="profile-summary-tags">
           ${summaryTags.map((t) => `<span class="summary-tag">${escapeHtml(t)}</span>`).join('')}
         </div>
         <div style="margin-top:12px;">
-          <button type="button" class="pill-btn-outline sm" data-action="retake-quiz">更新 6 題合拍測驗</button>
+          <button type="button" class="pill-btn-outline sm" data-action="retake-quiz">更新 10 題合拍測驗</button>
         </div>
       </div>
 
@@ -1635,12 +1571,17 @@
 
         <div class="profile-form-field">
           <label for="${prefix}TaglineInput">卡片一句話標語</label>
-          <input id="${prefix}TaglineInput" type="text" value="${escapeHtml(u.tagline)}" maxlength="120" placeholder="例如：作息正常愛乾淨，找公館兩房室友！" />
+          <input id="${prefix}TaglineInput" type="text" value="${escapeHtml(u.tagline)}" maxlength="120" placeholder="例如：作息正常愛乾淨，找公館兩房室友" />
         </div>
 
         <div class="profile-form-field">
           <label for="${prefix}BioInput">自我介紹</label>
           <textarea id="${prefix}BioInput" rows="3" maxlength="500">${escapeHtml(u.bio)}</textarea>
+        </div>
+
+        <div class="profile-form-field">
+          <label for="${prefix}SpecialNoteInput">其他特殊要求／雷點</label>
+          <textarea id="${prefix}SpecialNoteInput" rows="2" maxlength="200" placeholder="例如：睡覺一定要全暗、對香氛過敏、希望有曬衣陽台">${escapeHtml(p.specialNote || '')}</textarea>
         </div>
 
         <div class="profile-form-field">
@@ -1679,41 +1620,24 @@
 
   async function handleAvatarUpload(file) {
     if (!file || !sb || !state.user) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('照片大小請小於 5 MB');
-      return;
-    }
+    if (file.size > 5 * 1024 * 1024) { showToast('照片大小請小於 5 MB'); return; }
     const extRaw = (file.name.split('.').pop() || 'jpg').toLowerCase();
     const ext = ['jpg', 'jpeg', 'png', 'webp'].includes(extRaw) ? extRaw : 'jpg';
     const path = `${state.user.id}/avatar.${ext}`;
 
     showToast('照片上傳中...');
-    const { error: upErr } = await sb.storage
-      .from('avatars')
-      .upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
-
-    if (upErr) {
-      console.error('upload failed:', upErr);
-      showToast('照片上傳失敗，請確認格式為 JPG/PNG/WebP');
-      return;
-    }
+    const { error: upErr } = await sb.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+    if (upErr) { showToast('照片上傳失敗，請確認格式為 JPG/PNG/WebP'); return; }
 
     const { data: pub } = sb.storage.from('avatars').getPublicUrl(path);
     const cacheBustedUrl = `${pub.publicUrl}?t=${Date.now()}`;
-    const { error: updErr } = await sb
-      .from('profiles')
-      .update({ photo_url: cacheBustedUrl, photo_position: 'center 20%' })
-      .eq('id', state.user.id);
-
-    if (updErr) {
-      showToast('更新頭像網址失敗');
-      return;
-    }
+    const { error: updErr } = await sb.from('profiles').update({ photo_url: cacheBustedUrl, photo_position: 'center 20%' }).eq('id', state.user.id);
+    if (updErr) { showToast('更新頭像網址失敗'); return; }
 
     state.userProfile.photo = cacheBustedUrl;
     state.userProfile.avatar = cacheBustedUrl;
     refreshAll();
-    showToast('大頭貼已更新 ✓');
+    showToast('大頭貼已更新');
   }
 
   async function handleProfileFormSubmit(prefix) {
@@ -1730,12 +1654,14 @@
     const budgetMax = Math.max(budgetMin, Number(document.getElementById(`${prefix}BudgetMaxInput`).value) || 10000);
     const tagline = document.getElementById(`${prefix}TaglineInput`).value.trim();
     const bio = document.getElementById(`${prefix}BioInput`).value.trim();
+    const specialNote = document.getElementById(`${prefix}SpecialNoteInput`).value.trim();
     const isVisible = Boolean(document.getElementById(`${prefix}VisibleInput`).checked);
     const roomTitle = document.getElementById(`${prefix}RoomTitleInput`).value.trim() || '目標房型：兩至三房合租';
     const highlights = document.getElementById(`${prefix}RoomHighlightsInput`).value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5);
     const houseRules = document.getElementById(`${prefix}RulesInput`).value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5);
 
     const areas = Array.from(new Set([area, ...(state.userProfile.areas || [])])).slice(0, 6);
+    const nextPrefs = { ...state.userPrefs, specialNote };
     const nextRoomInfo = {
       ...(state.userProfile.roomInfo || {}),
       title: roomTitle,
@@ -1746,35 +1672,19 @@
     const { error } = await sb
       .from('profiles')
       .update({
-        name,
-        age,
-        gender,
-        status,
-        school,
-        major,
-        area,
-        areas,
-        move_in_date: moveInDate,
-        budget_min: budgetMin,
-        budget_max: budgetMax,
-        tagline,
-        bio,
-        is_visible: isVisible,
+        name, age, gender, status, school, major, area, areas,
+        move_in_date: moveInDate, budget_min: budgetMin, budget_max: budgetMax,
+        tagline, bio, is_visible: isVisible, prefs: nextPrefs,
         room_info: nextRoomInfo,
         house_rules: houseRules.length > 0 ? houseRules : DEFAULT_USER_PROFILE.houseRules
       })
       .eq('id', state.user.id);
 
-    if (error) {
-      console.error('save profile failed:', error);
-      showToast('儲存失敗，請檢查欄位後再試');
-      return;
-    }
-
+    if (error) { showToast('儲存失敗，請檢查欄位後再試'); return; }
     await loadAllUserData();
     refreshAll();
     el.myProfileModal.classList.add('hidden');
-    showToast('已同步個人室友檔案 ✓');
+    showToast('已同步個人室友檔案');
   }
 
   /* ============================================================
@@ -1784,9 +1694,7 @@
     mobileTab = tab;
     el.appShell.classList.remove('mobile-tab-discover', 'mobile-tab-matches', 'mobile-tab-profile');
     el.appShell.classList.add(`mobile-tab-${tab}`);
-    document.querySelectorAll('.bottom-nav-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-mobile-tab') === tab);
-    });
+    document.querySelectorAll('.bottom-nav-btn').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-mobile-tab') === tab));
   }
 
   function refreshAll() {
@@ -1800,14 +1708,14 @@
     if (!state.user) return;
     await loadAllUserData();
     refreshAll();
-    showToast('已更新最新真實室友名單 ✓');
+    showToast('已更新最新真實室友名單');
   }
 
   function copyShareLink() {
     const shareUrl = 'https://yangyanglin1115.github.io/roomie-match/';
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareUrl)
-        .then(() => showToast('已複製網站連結！快分享給找室友的同學吧 📋'))
+        .then(() => showToast('已複製網站連結，可分享給找室友的同學'))
         .catch(() => showToast(`分享連結：${shareUrl}`));
     } else {
       showToast(`分享連結：${shareUrl}`);
@@ -1815,12 +1723,13 @@
   }
 
   function bindEvents() {
-    // Auth
     el.authTabLogin.addEventListener('click', () => setAuthMode('login'));
     el.authTabSignup.addEventListener('click', () => setAuthMode('signup'));
     el.authForm.addEventListener('submit', handleAuthSubmit);
 
-    // Launcher & Home triggers
+    document.getElementById('closeVerifyGuideBtn').addEventListener('click', closeVerifyGuide);
+    document.getElementById('verifyGuideDoneBtn').addEventListener('click', closeVerifyGuide);
+
     document.getElementById('launchQuizBtn').addEventListener('click', () => { closeLauncher(); openQuiz(0); });
     document.getElementById('launchSwipeBtn').addEventListener('click', () => { closeLauncher(); setMobileTab('discover'); refreshAll(); });
     document.getElementById('launchProfileBtn').addEventListener('click', () => { closeLauncher(); renderProfileContainers(); el.myProfileModal.classList.remove('hidden'); });
@@ -1830,19 +1739,16 @@
     document.getElementById('mobileLauncherBtn').addEventListener('click', openLauncher);
     document.getElementById('openLauncherTopBtn').addEventListener('click', openLauncher);
 
-    // Action Dock
     el.btnNope.addEventListener('click', () => commitSwipe('nope'));
     el.btnLike.addEventListener('click', () => commitSwipe('like'));
     el.btnSuperLike.addEventListener('click', () => commitSwipe('superlike'));
     el.btnRewind.addEventListener('click', handleRewind);
     el.btnBoostInfo.addEventListener('click', openFilterModal);
 
-    // Deck refresh & share
     document.getElementById('refreshDeckTopBtn').addEventListener('click', refreshFromCloud);
     document.getElementById('reloadDeckBtn').addEventListener('click', refreshFromCloud);
     document.getElementById('copyShareLinkBtn').addEventListener('click', copyShareLink);
 
-    // Filter modal
     document.getElementById('openFilterBtn').addEventListener('click', openFilterModal);
     document.getElementById('mobileFilterBtn').addEventListener('click', openFilterModal);
     document.getElementById('closeFilterBtn').addEventListener('click', () => el.filterModal.classList.add('hidden'));
@@ -1853,16 +1759,15 @@
     });
 
     el.filterModal.addEventListener('click', (e) => {
-      const sortBtn = e.target.closest('[data-filter-sort]');
-      if (sortBtn) { draftFilters.sortBy = sortBtn.getAttribute('data-filter-sort'); syncFilterModalUI(); return; }
-      const areaBtn = e.target.closest('[data-filter-area]');
-      if (areaBtn) { draftFilters.area = areaBtn.getAttribute('data-filter-area'); syncFilterModalUI(); return; }
-      const statusBtn = e.target.closest('[data-filter-status]');
-      if (statusBtn) { draftFilters.status = statusBtn.getAttribute('data-filter-status'); syncFilterModalUI(); return; }
-      const genderBtn = e.target.closest('[data-filter-gender]');
-      if (genderBtn) { draftFilters.gender = genderBtn.getAttribute('data-filter-gender'); syncFilterModalUI(); }
+      const s = e.target.closest('[data-filter-sort]');
+      if (s) { draftFilters.sortBy = s.getAttribute('data-filter-sort'); syncFilterModalUI(); return; }
+      const a = e.target.closest('[data-filter-area]');
+      if (a) { draftFilters.area = a.getAttribute('data-filter-area'); syncFilterModalUI(); return; }
+      const st = e.target.closest('[data-filter-status]');
+      if (st) { draftFilters.status = st.getAttribute('data-filter-status'); syncFilterModalUI(); return; }
+      const g = e.target.closest('[data-filter-gender]');
+      if (g) { draftFilters.gender = g.getAttribute('data-filter-gender'); syncFilterModalUI(); }
     });
-
     el.filterBudgetRange.addEventListener('input', () => {
       draftFilters.maxBudget = Number(el.filterBudgetRange.value);
       el.filterBudgetVal.textContent = getBudgetLabel(draftFilters.maxBudget);
@@ -1871,24 +1776,25 @@
       draftFilters.minScore = Number(el.filterMinScoreRange.value);
       el.filterMinScoreVal.textContent = draftFilters.minScore <= 45 ? '不限 (45%+)' : `${draftFilters.minScore}% 以上`;
     });
-    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
-      draftFilters = deepClone(DEFAULT_FILTERS);
-      syncFilterModalUI();
-    });
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => { draftFilters = deepClone(DEFAULT_FILTERS); syncFilterModalUI(); });
     document.getElementById('applyFiltersBtn').addEventListener('click', () => {
       state.filters = deepClone(draftFilters);
       el.filterModal.classList.add('hidden');
       refreshAll();
-      showToast('已套用篩選條件 ✓');
+      showToast('已套用篩選條件');
     });
 
-    // Quiz
     el.quizBody.addEventListener('click', handleQuizClick);
+    el.quizBody.addEventListener('input', (e) => {
+      if (e.target.id === 'quizSpecialNoteInput') draftPrefs.specialNote = e.target.value;
+    });
     el.quizSkipBtn.addEventListener('click', () => el.quizModal.classList.add('hidden'));
     el.quizPrevBtn.addEventListener('click', () => {
       if (quizStepIndex > 0) { quizStepIndex -= 1; renderQuizStep(); }
     });
     el.quizNextBtn.addEventListener('click', async () => {
+      const noteEl = document.getElementById('quizSpecialNoteInput');
+      if (noteEl) draftPrefs.specialNote = noteEl.value.trim();
       if (quizStepIndex < QUIZ_QUESTIONS.length - 1) {
         quizStepIndex += 1;
         renderQuizStep();
@@ -1897,38 +1803,34 @@
         if (ok) {
           el.quizModal.classList.add('hidden');
           refreshAll();
-          showToast('測驗已同步至雲端，推薦名單已更新 ✓');
+          showToast('10 題測驗已同步至雲端，推薦名單已更新');
         }
       }
     });
     document.getElementById('retakeQuizSidebarBtn').addEventListener('click', () => openQuiz(0));
     document.getElementById('mobileQuizBtn').addEventListener('click', () => openQuiz(0));
 
-    // Card open detail delegation
     el.cardStack.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action="open-detail"]');
       if (btn) { e.stopPropagation(); openDetailModal(btn.getAttribute('data-id'), false); }
     });
 
-    // Detail modal
     el.closeDetailBtn.addEventListener('click', () => el.detailModal.classList.add('hidden'));
     el.detailNopeBtn.addEventListener('click', () => { el.detailModal.classList.add('hidden'); commitSwipe('nope'); });
     el.detailSuperBtn.addEventListener('click', () => { el.detailModal.classList.add('hidden'); commitSwipe('superlike'); });
     el.detailLikeBtn.addEventListener('click', () => { el.detailModal.classList.add('hidden'); commitSwipe('like'); });
 
-    // Match modal
     el.matchContinueBtn.addEventListener('click', () => el.matchModal.classList.add('hidden'));
     el.matchQuickForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!activeMatchPeerId) return;
       const p = getProfileById(activeMatchPeerId);
-      const val = el.matchQuickInput.value.trim() || (p && p.icebreakers && p.icebreakers[0]) || '嗨！很高興配對成功～';
+      const val = el.matchQuickInput.value.trim() || (p && p.icebreakers && p.icebreakers[0]) || '嗨，很高興配對成功。';
       el.matchModal.classList.add('hidden');
       openChatWith(activeMatchPeerId);
       await sendChatMessage(activeMatchPeerId, val, 'text');
     });
 
-    // Sidebar tabs & chats
     document.querySelectorAll('[data-side-tab]').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => {
         activeSideTab = tabBtn.getAttribute('data-side-tab');
@@ -1947,11 +1849,7 @@
       if (tile) openChatWith(tile.getAttribute('data-open-chat'));
     });
 
-    el.chatBackBtn.addEventListener('click', () => {
-      state.activeChatId = null;
-      el.activeChatView.classList.add('hidden');
-      renderSidebar();
-    });
+    el.chatBackBtn.addEventListener('click', () => { state.activeChatId = null; el.activeChatView.classList.add('hidden'); renderSidebar(); });
     el.chatPeerTrigger.addEventListener('click', () => { if (state.activeChatId) openDetailModal(state.activeChatId, true); });
     el.chatViewProfileBtn.addEventListener('click', () => { if (state.activeChatId) openDetailModal(state.activeChatId, true); });
     el.chatSafetyBtn.addEventListener('click', () => { if (state.activeChatId) openSafetyModal(state.activeChatId); });
@@ -1971,31 +1869,23 @@
       sendChatMessage(state.activeChatId, val, 'text');
     });
 
-    // Safety modal
     document.getElementById('closeSafetyBtn').addEventListener('click', () => el.safetyModal.classList.add('hidden'));
     el.submitReportBtn.addEventListener('click', handleSubmitReport);
     el.confirmBlockBtn.addEventListener('click', handleConfirmBlock);
 
-    // My profile & global delegates
-    document.getElementById('openProfileBtn').addEventListener('click', () => {
-      renderProfileContainers();
-      el.myProfileModal.classList.remove('hidden');
-    });
+    document.getElementById('openProfileBtn').addEventListener('click', () => { renderProfileContainers(); el.myProfileModal.classList.remove('hidden'); });
     document.getElementById('closeMyProfileBtn').addEventListener('click', () => el.myProfileModal.classList.add('hidden'));
 
     document.body.addEventListener('click', (e) => {
-      const retake = e.target.closest('[data-action="retake-quiz"]');
-      if (retake) { el.myProfileModal.classList.add('hidden'); openQuiz(0); return; }
-      const logout = e.target.closest('[data-action="logout"]');
-      if (logout) { el.myProfileModal.classList.add('hidden'); handleLogout(); return; }
+      if (e.target.closest('[data-action="open-verify-guide"]')) { openVerifyGuide(); return; }
+      if (e.target.closest('[data-action="retake-quiz"]')) { el.myProfileModal.classList.add('hidden'); openQuiz(0); return; }
+      if (e.target.closest('[data-action="logout"]')) { el.myProfileModal.classList.add('hidden'); handleLogout(); return; }
       const safety = e.target.closest('[data-action="open-safety"]');
-      if (safety) { openSafetyModal(safety.getAttribute('data-id')); }
+      if (safety) openSafetyModal(safety.getAttribute('data-id'));
     });
 
     document.body.addEventListener('change', (e) => {
-      if (e.target.matches('[data-avatar-upload]') && e.target.files && e.target.files[0]) {
-        handleAvatarUpload(e.target.files[0]);
-      }
+      if (e.target.matches('[data-avatar-upload]') && e.target.files && e.target.files[0]) handleAvatarUpload(e.target.files[0]);
     });
 
     document.body.addEventListener('submit', (e) => {
@@ -2003,32 +1893,30 @@
       else if (e.target.id === 'mobileProfileForm') { e.preventDefault(); handleProfileFormSubmit('mobile'); }
     });
 
-    // Mobile Bottom Nav
     document.querySelectorAll('[data-mobile-tab]').forEach((btn) => {
       btn.addEventListener('click', () => setMobileTab(btn.getAttribute('data-mobile-tab')));
     });
     document.getElementById('goSwipeFromEmptyBtn').addEventListener('click', () => setMobileTab('discover'));
 
-    // Backdrop click-to-close
-    [el.detailModal, el.filterModal, el.myProfileModal, el.safetyModal].forEach((backdrop) => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.classList.add('hidden');
-      });
+    [el.detailModal, el.filterModal, el.myProfileModal, el.safetyModal, el.verifyGuideModal].forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.add('hidden'); });
     });
 
-    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
-      const anyModalOpen = [el.authModal, el.demoLauncher, el.quizModal, el.detailModal, el.matchModal, el.filterModal, el.myProfileModal, el.safetyModal]
+      const anyModalOpen = [el.authModal, el.verifyGuideModal, el.demoLauncher, el.quizModal, el.detailModal, el.matchModal, el.filterModal, el.myProfileModal, el.safetyModal]
         .some((m) => !m.classList.contains('hidden'));
       if (anyModalOpen) {
-        if (e.key === 'Escape' && el.authModal.classList.contains('hidden')) {
-          el.demoLauncher.classList.add('hidden');
-          el.detailModal.classList.add('hidden');
-          el.filterModal.classList.add('hidden');
-          el.myProfileModal.classList.add('hidden');
-          el.matchModal.classList.add('hidden');
-          el.safetyModal.classList.add('hidden');
+        if (e.key === 'Escape') {
+          el.verifyGuideModal.classList.add('hidden');
+          if (el.authModal.classList.contains('hidden')) {
+            el.demoLauncher.classList.add('hidden');
+            el.detailModal.classList.add('hidden');
+            el.filterModal.classList.add('hidden');
+            el.myProfileModal.classList.add('hidden');
+            el.matchModal.classList.add('hidden');
+            el.safetyModal.classList.add('hidden');
+          }
         }
         return;
       }
