@@ -13,7 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=10" />
+  <link rel="stylesheet" href="css/motion.css?v=10" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -478,6 +479,10 @@
        ============================================================ -->
   <div id="matchModal" class="modal-backdrop dark-blur hidden" role="dialog" aria-modal="true" aria-labelledby="matchHeading">
     <div class="match-celebration-card">
+      <div class="match-wave-stage" aria-hidden="true">
+        <span class="match-wave-ring w1"></span>
+        <span class="match-wave-ring w2"></span>
+      </div>
       <div class="match-confetti" aria-hidden="true"></div>
       <span class="match-eyebrow">IT'S A ROOMIE MATCH</span>
       <h2 id="matchHeading" class="match-title">合拍配對成功</h2>
@@ -618,15 +623,27 @@
     </div>
   </div>
 
+  <!-- Thinking Orb Interstitial (Quiz Calculation) -->
+  <div id="orbInterstitial" class="orb-interstitial hidden" role="status" aria-live="polite">
+    <div class="orb-card">
+      <div class="orb-canvas-wrap">
+        <canvas id="roomieOrbCanvas" width="132" height="132"></canvas>
+      </div>
+      <h3 class="orb-title">正在計算室友合拍指數</h3>
+      <p id="orbStatusText" class="orb-status">比對作息節奏與冷氣溫度…</p>
+    </div>
+  </div>
+
   <!-- Toast Feedback -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <!-- Pinned Supabase JS v2 SDK (UMD, works cleanly on GitHub Pages) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
-  <script src="js/supabase-client.js?v=9"></script>
-  <script src="js/icons.js?v=9"></script>
-  <script src="js/data.js?v=9"></script>
-  <script src="js/matching.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/supabase-client.js?v=10"></script>
+  <script src="js/icons.js?v=10"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/matching.js?v=10"></script>
+  <script src="js/motion.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

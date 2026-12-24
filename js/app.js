@@ -298,6 +298,7 @@
     el.authPasswordInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
     el.authSubmitBtn.textContent = isSignup ? '建立帳號並開始配對' : '登入開始找室友';
     hideAuthAlert();
+    if (global.RoomieMotion) requestAnimationFrame(() => global.RoomieMotion.syncTabThumb(document.querySelector('.auth-tabs'), true));
   }
 
   function showAuthAlert(type, messageHtml) {
@@ -314,6 +315,7 @@
     el.demoLauncher.classList.add('hidden');
     el.quizModal.classList.add('hidden');
     el.authModal.classList.remove('hidden');
+    if (global.RoomieMotion) requestAnimationFrame(() => global.RoomieMotion.syncTabThumb(document.querySelector('.auth-tabs'), false));
   }
 
   function closeAuthModal() {
@@ -821,8 +823,10 @@
       ? `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(profile.name)} 的生活照" loading="eager" style="object-position:${escapeHtml(profile.photoPosition || 'center 20%')}" onload="if(this.previousElementSibling) this.previousElementSibling.style.display='none'" onerror="this.style.display='none'" />`
       : '';
 
+    const isHighMatch = match.score >= 85;
     return `
-      <article class="roomie-card ${layerClass}" data-id="${escapeHtml(profile.id)}" data-slide="0" style="${isTop ? 'z-index:5;' : layerIndex === 1 ? 'z-index:4;' : 'z-index:3;'}">
+      <article class="roomie-card ${layerClass}${isHighMatch ? ' high-match' : ''}" data-id="${escapeHtml(profile.id)}" data-slide="0" style="${isTop ? 'z-index:5;' : layerIndex === 1 ? 'z-index:4;' : 'z-index:3;'}">
+        <span class="roomie-card-beam" aria-hidden="true"></span>
         <div class="card-slide-bars">
           <div class="slide-bar active"></div>
           <div class="slide-bar"></div>
@@ -939,6 +943,7 @@
     }
 
     el.cardStack.innerHTML = currentDeck.slice(0, 3).map((item, idx) => buildCardHtml(item, idx)).reverse().join('');
+    if (global.RoomieMotion) global.RoomieMotion.enhanceImages(el.cardStack);
     const topCard = el.cardStack.querySelector('.roomie-card.is-top');
     if (topCard) attachCardPointerHandlers(topCard);
   }
@@ -983,12 +988,14 @@
       if (likeStamp) likeStamp.style.opacity = String(Math.max(0, Math.min(1, (dx - 24) / 95)));
       if (nopeStamp) nopeStamp.style.opacity = String(Math.max(0, Math.min(1, (-dx - 24) / 95)));
       if (superStamp) superStamp.style.opacity = String((dy < -30 && Math.abs(dx) < 85) ? Math.max(0, Math.min(1, (-dy - 30) / 85)) : 0);
+      if (global.RoomieMotion) global.RoomieMotion.updateDockPull(dx, dy);
     });
 
     function finishPointer(e) {
       if (!isPointerDown) return;
       isPointerDown = false;
       cardEl.classList.remove('is-dragging');
+      if (global.RoomieMotion) global.RoomieMotion.resetDockPull();
       if (cardEl.hasPointerCapture(e.pointerId)) cardEl.releasePointerCapture(e.pointerId);
       if (!hasDragged) {
         const rect = cardEl.getBoundingClientRect();
@@ -1235,6 +1242,7 @@
 
     el.detailActionBar.classList.toggle('hidden', Boolean(state.swiped[profileId]) || Boolean(hideActions));
     el.detailModal.classList.remove('hidden');
+    if (global.RoomieMotion) global.RoomieMotion.enhanceImages(el.detailContent);
   }
 
   function openSafetyModal(peerId) {
@@ -1290,6 +1298,7 @@
     el.matchQuickInput.value = '';
     el.matchQuickInput.placeholder = (profile.icebreakers && profile.icebreakers[0]) || '打個招呼開始聊租屋吧...';
     el.matchModal.classList.remove('hidden');
+    if (global.RoomieMotion) global.RoomieMotion.triggerMatchWave();
   }
 
   function openLauncher() {
@@ -1373,6 +1382,10 @@
 
     if (state.activeChatId && getMatchRecordByPeer(state.activeChatId)) renderActiveChat();
     else el.activeChatView.classList.add('hidden');
+    if (global.RoomieMotion) {
+      global.RoomieMotion.enhanceImages(el.matchesGrid);
+      requestAnimationFrame(() => global.RoomieMotion.syncTabThumb(document.querySelector('.sidebar-tabs'), false));
+    }
   }
 
   function openChatWith(peerId) {
@@ -1695,6 +1708,9 @@
     el.appShell.classList.remove('mobile-tab-discover', 'mobile-tab-matches', 'mobile-tab-profile');
     el.appShell.classList.add(`mobile-tab-${tab}`);
     document.querySelectorAll('.bottom-nav-btn').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-mobile-tab') === tab));
+    if (tab === 'matches' && global.RoomieMotion) {
+      requestAnimationFrame(() => global.RoomieMotion.syncTabThumb(document.querySelector('.sidebar-tabs'), false));
+    }
   }
 
   function refreshAll() {
@@ -1802,6 +1818,7 @@
         const ok = await saveQuizToSupabase();
         if (ok) {
           el.quizModal.classList.add('hidden');
+          if (global.RoomieMotion) await global.RoomieMotion.playMatchingOrb(950);
           refreshAll();
           showToast('10 題測驗已同步至雲端，推薦名單已更新');
         }

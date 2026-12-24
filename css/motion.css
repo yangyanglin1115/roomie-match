@@ -1,0 +1,378 @@
+/* =========================================================
+   宿配 Roomie — Restrained Native Motion System
+   Pure CSS / GPU-composited · Zero runtime dependencies
+   Effects: Distortion waves · Liquid metal · Thinking orbs ·
+            Conditional Border beam · Gooey sliding tabs &
+            magnetic dock · Progressive image reveal
+   ========================================================= */
+
+@property --roomie-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---------------------------------------------------------
+   1. CONDITIONAL BORDER BEAM (Restraint: High-Match ≥85%,
+      Chat Invite Card, Launcher Primary Card on Hover)
+   --------------------------------------------------------- */
+.roomie-card-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 26;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: conic-gradient(
+    from var(--roomie-beam-angle),
+    transparent 0deg,
+    transparent 235deg,
+    rgba(255, 88, 100, 0.92) 292deg,
+    rgba(255, 186, 120, 0.95) 325deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.roomie-card.is-top.high-match .roomie-card-beam {
+  opacity: 1;
+  animation: roomieBeamSpin 7s linear infinite;
+}
+
+/* Chat Room Invite Card subtle slow beam */
+.msg-invite-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255, 88, 100, 0.22);
+}
+.msg-invite-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--roomie-beam-angle),
+    transparent 0deg,
+    transparent 250deg,
+    rgba(255, 88, 100, 0.85) 305deg,
+    rgba(255, 150, 100, 0.9) 332deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: roomieBeamSpin 8s linear infinite;
+}
+
+/* Launcher Primary Card: Border beam ONLY on hover */
+.launcher-option-card.primary {
+  position: relative;
+  overflow: hidden;
+}
+.launcher-option-card.primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.75px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: conic-gradient(
+    from var(--roomie-beam-angle),
+    transparent 0deg,
+    transparent 230deg,
+    rgba(255, 88, 100, 0.88) 295deg,
+    rgba(255, 148, 92, 0.92) 328deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.launcher-option-card.primary:hover::before {
+  opacity: 1;
+  animation: roomieBeamSpin 5.8s linear infinite;
+}
+
+@keyframes roomieBeamSpin {
+  to { --roomie-beam-angle: 360deg; }
+}
+
+/* ---------------------------------------------------------
+   2. DISTORTION WAVES + LIQUID METAL — Match Celebration &
+      Student Verification Badges
+   --------------------------------------------------------- */
+.match-wave-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 0;
+}
+.match-wave-ring {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 118, 128, 0.72);
+  background: radial-gradient(circle, rgba(255, 88, 100, 0.22) 0%, transparent 68%);
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.45);
+  will-change: transform, opacity;
+}
+.match-celebration-card.wave-burst .match-wave-ring.w1 {
+  animation: roomieMatchWave 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.match-celebration-card.wave-burst .match-wave-ring.w2 {
+  border-color: rgba(255, 178, 124, 0.56);
+  border-width: 1.5px;
+  animation: roomieMatchWave 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+}
+/* Match Celebration card: restore border-radius clipping cleanly with waves */
+.match-celebration-card > *:not(.match-wave-stage) {
+  position: relative;
+  z-index: 2;
+}
+@keyframes roomieMatchWave {
+  0%   { opacity: 0.85; transform: translate3d(0, 0, 0) scale(0.5); }
+  55%  { opacity: 0.38; }
+  100% { opacity: 0;    transform: translate3d(0, 0, 0) scale(5.4); }
+}
+
+/* Liquid metal sheen on Match Eyebrow, Score, & Verified Badges */
+.match-eyebrow,
+.match-score-center span {
+  background: linear-gradient(
+    105deg,
+    #ff9aa2 20%,
+    #fff1f2 45%,
+    #ffd7aa 55%,
+    #ff9aa2 80%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: roomieMetalText 5.4s ease-in-out infinite;
+}
+
+.verified-pill,
+.verified-mini-pill {
+  position: relative;
+  overflow: hidden;
+}
+.verified-pill::after,
+.verified-mini-pill::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background: linear-gradient(
+    112deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 68%
+  );
+  transform: translate3d(-140%, 0, 0);
+  animation: roomieBadgeSheen 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes roomieMetalText {
+  0%, 52% { background-position: 130% 0; }
+  100%    { background-position: -110% 0; }
+}
+@keyframes roomieBadgeSheen {
+  0%, 62% { transform: translate3d(-140%, 0, 0); }
+  100%    { transform: translate3d(140%, 0, 0); }
+}
+
+/* ---------------------------------------------------------
+   3. THINKING ORBS — 10-Question Matching Calculation Overlay
+   --------------------------------------------------------- */
+.orb-interstitial {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 18, 28, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: orbFadeIn 0.22s ease;
+}
+.orb-interstitial.hidden {
+  display: none !important;
+}
+.orb-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 34px 28px 30px;
+  border-radius: 26px;
+  background: rgba(20, 22, 34, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.42);
+  text-align: center;
+  color: #fff;
+}
+.orb-canvas-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+}
+.orb-canvas-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 88, 100, 0.34), rgba(255, 120, 84, 0.08) 58%, transparent 72%);
+  filter: blur(8px);
+}
+#roomieOrbCanvas {
+  width: 132px;
+  height: 132px;
+  position: relative;
+  z-index: 2;
+}
+.orb-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.orb-status {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  min-height: 20px;
+  transition: opacity 0.18s ease;
+}
+@keyframes orbFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------------------------------------------------------
+   4. GOOEY SPRING-SLIDING TABS & MAGNETIC DOCK LINK
+   --------------------------------------------------------- */
+.sidebar-tabs,
+.auth-tabs {
+  position: relative;
+}
+.sidebar-tabs .seg-tab,
+.auth-tabs .seg-tab {
+  position: relative;
+  z-index: 2;
+}
+.sidebar-tabs.has-thumb .seg-tab.active,
+.auth-tabs.has-thumb .seg-tab.active {
+  background: transparent !important;
+  color: #fff;
+}
+.roomie-tab-thumb {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: var(--radius-pill);
+  background: var(--text-primary);
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(29, 29, 31, 0.18);
+  transition: transform 0.32s cubic-bezier(0.34, 1.38, 0.56, 1), width 0.28s cubic-bezier(0.34, 1.38, 0.56, 1);
+  will-change: transform, width;
+}
+.sidebar-tabs .roomie-tab-thumb {
+  top: 12px;
+  bottom: 12px;
+}
+.roomie-tab-thumb.stretch {
+  animation: roomieTabGoo 0.28s ease;
+}
+@keyframes roomieTabGoo {
+  0%   { transform: translate3d(var(--tx, 0px), 0, 0) scale(1, 1); }
+  45%  { transform: translate3d(var(--tx, 0px), 0, 0) scale(1.07, 0.88); }
+  100% { transform: translate3d(var(--tx, 0px), 0, 0) scale(1, 1); }
+}
+
+/* Magnetic drag-linked dock pulse */
+.dock-btn {
+  transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.18s ease, background 0.18s ease;
+}
+.dock-btn.is-pulling {
+  transform: scale(calc(1 + var(--pull, 0) * 0.18)) translateY(calc(var(--pull, 0) * -4px));
+}
+.dock-btn.nope.is-pulling {
+  box-shadow: 0 0 0 calc(var(--pull, 0) * 6px) rgba(255, 71, 87, 0.18), 0 12px 28px rgba(255, 71, 87, 0.28);
+}
+.dock-btn.like.is-pulling {
+  box-shadow: 0 0 0 calc(var(--pull, 0) * 7px) rgba(255, 88, 100, 0.24), 0 14px 32px rgba(255, 88, 100, 0.42);
+}
+.dock-btn.superlike.is-pulling {
+  box-shadow: 0 0 0 calc(var(--pull, 0) * 6px) rgba(47, 128, 237, 0.2), 0 12px 28px rgba(47, 128, 237, 0.3);
+}
+
+/* ---------------------------------------------------------
+   5. IMAGE GENERATION — Progressive Blur-to-Crisp Reveal
+   --------------------------------------------------------- */
+.slide-photo-bg img,
+.match-tile img,
+.detail-hero img,
+.verify-email-figure img {
+  transition: opacity 0.32s ease, filter 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide-photo-bg img.img-reveal-pending,
+.match-tile img.img-reveal-pending,
+.detail-hero img.img-reveal-pending,
+.verify-email-figure img.img-reveal-pending {
+  opacity: 0.35;
+  filter: blur(12px) saturate(0.88);
+  transform: scale(1.03);
+}
+.slide-photo-bg img.img-reveal-done,
+.match-tile img.img-reveal-done,
+.detail-hero img.img-reveal-done,
+.verify-email-figure img.img-reveal-done {
+  opacity: 1;
+  filter: blur(0) saturate(1);
+  transform: scale(1);
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .roomie-card-beam,
+  .msg-invite-card::before,
+  .launcher-option-card.primary::before,
+  .match-wave-ring,
+  .match-eyebrow,
+  .match-score-center span,
+  .verified-pill::after,
+  .verified-mini-pill::after,
+  .roomie-tab-thumb.stretch {
+    animation: none !important;
+  }
+  .slide-photo-bg img.img-reveal-pending,
+  .match-tile img.img-reveal-pending,
+  .detail-hero img.img-reveal-pending,
+  .verify-email-figure img.img-reveal-pending {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
